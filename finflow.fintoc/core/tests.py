@@ -9,8 +9,9 @@ import re
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
+from . import externos
 from .models import Usuario
 
 CLAVE = 'clave-segura-123'
@@ -159,3 +160,20 @@ class RecuperarClaveTest(Base):
         uid, token = self.codigo()
         self.post('/api/clave/nueva', {'uid': uid, 'token': token, 'clave': 'otra-clave-456'})
         self.assertIsNone(otro_dispositivo.get('/api/sesion').json()['usuario'])
+
+
+class SeguridadExternosTest(Base):
+    @override_settings(FINTOC_SECRET_KEY='sk_test_...', FINTOC_PUBLIC_KEY='pk_test_...')
+    def test_llaves_plantilla_no_activan_fintoc(self):
+        self.assertFalse(externos.fintoc_activo())
+        self.assertFalse(self.c.get('/api/fintoc/config').json()['enabled'])
+
+    def test_errores_externos_nunca_filtran_llaves_secretas(self):
+        sucio = 'Invalid API Key: sk_live_secretoSuperSensible1234567890'
+        limpio = externos._mensaje_seguro(sucio, 'Credenciales inválidas.')
+        self.assertNotIn('sk_live_', limpio)
+        self.assertNotIn('secretoSuperSensible', limpio)
+        otro = externos._mensaje_seguro('Error con token gsk_abc123XYZ987654321 en header', 'Fallo')
+        self.assertNotIn('gsk_abc123', otro)
+        self.assertIn('[oculto]', otro)
+

@@ -4,11 +4,26 @@ Se usan con urllib, que viene con Python. Las llaves salen de la configuración 
 """
 
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from django.conf import settings
+
+_PATRON_SECRETO = re.compile(r'\b(?:sk|pk|gsk|link)_[A-Za-z0-9_.-]+|\bBearer\s+[A-Za-z0-9_.-]+', re.IGNORECASE)
+_LLAVE_SK_VALIDA = re.compile(r'^sk_(?:test|live)_[A-Za-z0-9]{20,}$')
+_LLAVE_PK_VALIDA = re.compile(r'^pk_(?:test|live)_[A-Za-z0-9]{20,}$')
+
+
+def _mensaje_seguro(texto, respaldo):
+    """Evita filtrar llaves, tokens o detalles sensibles devueltos por un proveedor externo."""
+    if not isinstance(texto, str) or not texto.strip():
+        return respaldo
+    limpio = _PATRON_SECRETO.sub('[oculto]', texto).strip()
+    if 'invalid api key' in limpio.lower() or 'unauthorized' in limpio.lower():
+        return respaldo
+    return limpio[:240]
 
 
 class ErrorExterno(Exception):
@@ -38,7 +53,9 @@ def _pedir(metodo, url, headers=None, body=None, timeout=30):
 # ---------- Fintoc ----------
 
 def fintoc_activo():
-    return settings.FINTOC_SECRET_KEY.startswith('sk_') and settings.FINTOC_PUBLIC_KEY.startswith('pk_')
+    sk = (settings.FINTOC_SECRET_KEY or '').strip()
+    pk = (settings.FINTOC_PUBLIC_KEY or '').strip()
+    return bool(_LLAVE_SK_VALIDA.fullmatch(sk) and _LLAVE_PK_VALIDA.fullmatch(pk))
 
 
 def fintoc(metodo, ruta, query=None, body=None):
@@ -49,9 +66,11 @@ def fintoc(metodo, ruta, query=None, body=None):
         status, j = _pedir(metodo, url, headers={'Authorization': settings.FINTOC_SECRET_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json'}, body=body)
     except (urllib.error.URLError, TimeoutError):
         raise ErrorExterno(503, 'No pudimos conectar con Fintoc. Inténtalo de nuevo.')
+    if status in (401, 403):
+        raise ErrorExterno(503, 'La conexión directa con Fintoc no tiene llaves válidas configuradas en el servidor.')
     if status >= 400:
         mensaje = ((j or {}).get('error') or {}).get('message') if isinstance(j, dict) else None
-        raise ErrorExterno(status, mensaje or f'Fintoc respondió {status}')
+        raise ErrorExterno(status, _mensaje_seguro(mensaje, f'Fintoc respondió con código {status}.'))
     return j
 
 
@@ -77,19 +96,46 @@ def a_fila(m, i):
 
 # ---------- Groq (asistente) ----------
 
-SISTEMA = ('Eres el asistente de FinFlow, una app de finanzas para trabajadores independientes en Chile. '
-           'Responde en español, en 4 frases como máximo y sin listas. Puedes marcar el dato más importante con **negrita**. '
-           'Usa solo los datos que vienen en el último mensaje; si la respuesta no está ahí, di que no tienes ese dato. '
-           'Escribe los montos en pesos chilenos con punto de miles (por ejemplo $120.000). No recomiendes inversiones ni créditos.')
+SISTEMA_NEGOCIO = (
+    'Eres Fin, el copiloto financiero de FinFlow para trabajadores independientes y pymes en Chile. '
+    'Responde en español claro, preciso y ejecutivo siguiendo esta estructura breve:\n'
+    '1) Primera línea: responde directo a la pregunta destacando la cifra principal en **negrita**.\n'
+    '2) Cuando ayude a desglosar (comparaciones, categorías, cuentas, cobros o SII 15,25 %), agrega de 2 a 3 viñetas cortas iniciadas con "- ".\n'
+    '3) Si el usuario pide simular un escenario, crear un presupuesto/meta o cambiar su mínimo, calcula el impacto exacto e indícale que puede aplicarlo con el botón de confirmación bajo tu mensaje.\n'
+    'Reglas estrictas: usa únicamente los datos del JSON recibido; si un dato no aparece ahí, indícalo sin inventar. '
+    'Escribe todos los montos en pesos chilenos con signo $ y punto de miles (por ejemplo $788.028). '
+    'No recomiendes inversiones, instrumentos financieros ni créditos.'
+)
+
+SISTEMA_PERSONAL = (
+    'Eres Fin, el copiloto de finanzas personales de FinFlow en Chile. '
+    'El usuario usa FinFlow exclusivamente para sus cuentas personales: NO menciones negocios, clientes, utilidad operativa ni impuestos SII salvo que él lo pregunte explícitamente.\n'
+    'Responde en español cercano, claro y ejecutivo siguiendo esta estructura breve:\n'
+    '1) Primera línea: responde directo a la pregunta destacando la cifra principal en **negrita**.\n'
+    '2) Cuando ayude a desglosar (categorías, presupuestos, cuentas o cobros fijos), agrega de 2 a 3 viñetas cortas iniciadas con "- ".\n'
+    '3) Si el usuario pide simular un ingreso/gasto, crear un presupuesto/meta o ajustar su saldo mínimo, calcula el efecto en su margen libre e indícale que puede aplicarlo con el botón bajo tu mensaje.\n'
+    'Reglas estrictas: usa únicamente los datos del JSON recibido; si un dato no aparece ahí, indícalo sin inventar. '
+    'Escribe todos los montos en pesos chilenos con signo $ y punto de miles (por ejemplo $788.028). '
+    'No recomiendes inversiones, instrumentos financieros ni créditos.'
+)
 
 
 def preguntar_groq(pregunta, resumen, historia):
-    mensajes = [{'role': 'system', 'content': SISTEMA}, *historia,
+    modo = resumen.get('modo_activo') if isinstance(resumen, dict) else 'negocio'
+    sistema = SISTEMA_PERSONAL if modo == 'personal' else SISTEMA_NEGOCIO
+    mensajes = [{'role': 'system', 'content': sistema}, *historia,
                 {'role': 'user', 'content': 'Datos del usuario (JSON):\n' + json.dumps(resumen, ensure_ascii=False) + '\n\nPregunta: ' + pregunta}]
+    cuerpo_base = {'model': settings.GROQ_MODEL, 'temperature': 0.2, 'max_completion_tokens': 1100, 'messages': mensajes}
+    # En modelos de razonamiento (ej. openai/gpt-oss-*), reasoning_effort="low" acelera la respuesta y evita agotar tokens.
+    cuerpo = {**cuerpo_base, 'reasoning_effort': 'low'} if 'gpt-oss' in settings.GROQ_MODEL else cuerpo_base
     try:
         status, j = _pedir('POST', 'https://api.groq.com/openai/v1/chat/completions',
                            headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY, 'Content-Type': 'application/json'},
-                           body={'model': settings.GROQ_MODEL, 'temperature': 0.2, 'max_completion_tokens': 700, 'messages': mensajes}, timeout=60)
+                           body=cuerpo, timeout=60)
+        if status == 400 and 'reasoning_effort' in cuerpo:
+            status, j = _pedir('POST', 'https://api.groq.com/openai/v1/chat/completions',
+                               headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY, 'Content-Type': 'application/json'},
+                               body=cuerpo_base, timeout=60)
     except (urllib.error.URLError, TimeoutError):
         raise ErrorExterno(503, 'No pudimos conectar con el asistente. Revisa tu conexión e inténtalo de nuevo.')
     if status == 429:
@@ -98,6 +144,9 @@ def preguntar_groq(pregunta, resumen, historia):
         respuesta = j['choices'][0]['message']['content']
     except (TypeError, KeyError, IndexError):
         respuesta = None
+    if status in (401, 403):
+        raise ErrorExterno(503, 'La llave del asistente en el servidor no es válida.')
     if status >= 400 or not respuesta:
-        raise ErrorExterno(502, ((j or {}).get('error') or {}).get('message') if isinstance(j, dict) else 'El asistente no respondió.')
+        raw_err = ((j or {}).get('error') or {}).get('message') if isinstance(j, dict) else None
+        raise ErrorExterno(502, _mensaje_seguro(raw_err, 'El asistente no respondió.'))
     return respuesta.strip()

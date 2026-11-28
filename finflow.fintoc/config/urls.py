@@ -8,11 +8,17 @@ from django.views.static import serve
 
 from core import views as v
 
+def archivo_publico(request, path):
+    r = serve(request, path, document_root=settings.PUBLIC_DIR)
+    r['Cache-Control'] = 'no-cache'
+    return r
+
+
 urlpatterns = [
     path('', v.pagina),
     path('index.html', v.pagina),
     # Archivos de la página. serve() no deja salir de public/ (rechaza "..").
-    re_path(r'^(?P<path>(?:css|js)/[a-z0-9/-]+\.(?:css|js))$', serve, {'document_root': settings.PUBLIC_DIR}),
+    re_path(r'^(?P<path>(?:css|js)/[a-z0-9/-]+\.(?:css|js))$', archivo_publico),
 
     path('api/fintoc/config', v.config),
     path('api/registro', v.registro),

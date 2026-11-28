@@ -1,7 +1,7 @@
 /* Cálculos y gráficos del panel: puedes gastar por día, saldo, categorías, gasto del mes. */
 import { fmt, esc, kfmt } from '../app/estado.js';
 import { D } from '../app/render.js';
-import { chartPoint } from './proyeccion.js';
+import { chartPoint, animateNext } from './proyeccion.js';
 import { FF } from '../logica/index.js';
 import { cap } from '../pantallas/comunes.js';
 
@@ -33,14 +33,31 @@ export function spendByTag(txs, ym) {
 // Colores por categoría: las 5 principales tienen color propio y el resto va a "Otros".
 export const colorCat = (tag) => { const i = D.cats.indexOf(tag); return i >= 0 ? `var(--s${i + 1})` : 'var(--s-otros)'; };
 export const nombreCat = (tag) => (D.cats.includes(tag) ? cap(tag) : 'Otros');
-export function gastosPorCategoria(txs, desde, hasta) {
-  const by = {};
+export function gastosPorCategoria(txs, desde, hasta, scope = null) {
+  const byRaw = {};
   for (const t of txs) {
     if (t.internal || t.amount >= 0 || t.date < desde || t.date > hasta) continue;
-    const k = D.cats.includes(t.tag) ? t.tag : 'otros';
-    by[k] = (by[k] || 0) - t.amount;
+    if (scope && t.scope !== scope) continue;
+    const tag = t.tag || 'otros';
+    byRaw[tag] = (byRaw[tag] || 0) - t.amount;
   }
-  const list = Object.entries(by).map(([tag, total]) => ({ tag, name: nombreCat(tag), total, color: colorCat(tag) }));
+  const topCats = scope
+    ? Object.keys(byRaw).filter((k) => k !== 'otros').sort((a, b) => byRaw[b] - byRaw[a]).slice(0, 5)
+    : D.cats;
+  const by = {};
+  for (const [rawTag, amt] of Object.entries(byRaw)) {
+    const k = topCats.includes(rawTag) ? rawTag : 'otros';
+    by[k] = (by[k] || 0) + amt;
+  }
+  const list = Object.entries(by).map(([tag, total]) => {
+    const idx = topCats.indexOf(tag);
+    return {
+      tag,
+      name: idx >= 0 ? cap(tag) : 'Otros',
+      total,
+      color: idx >= 0 ? `var(--s${idx + 1})` : 'var(--s-otros)',
+    };
+  });
   return list.sort((a, b) => (a.tag === 'otros') - (b.tag === 'otros') || b.total - a.total);
 }
 // Saldo total de cada día del período (sumando todas las cuentas).
@@ -57,10 +74,10 @@ export function serieSaldo(accounts, desde, hasta) {
   return total;
 }
 // Gasto acumulado de un mes, día a día (sin traspasos propios). Hasta "hastaDia" si el mes va en curso.
-export function gastoAcumulado(txs, ym, hastaDia) {
+export function gastoAcumulado(txs, ym, hastaDia, scope = null) {
   const [y, m] = ym.split('-').map(Number); const dias = new Date(y, m, 0).getDate();
   const porDia = new Array(dias).fill(0);
-  for (const t of txs) if (!t.internal && t.amount < 0 && FF.monthKey(t.date) === ym) porDia[Number(t.date.slice(8, 10)) - 1] -= t.amount;
+  for (const t of txs) if (!t.internal && t.amount < 0 && (!scope || t.scope === scope) && FF.monthKey(t.date) === ym) porDia[Number(t.date.slice(8, 10)) - 1] -= t.amount;
   let s = 0; return porDia.map((v, i) => { s += v; return hastaDia && i + 1 > hastaDia ? null : s; });
 }
 
@@ -80,18 +97,34 @@ export function lineChart({ series, n, xLabel, aria, w = 460, h = 220, zero = fa
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid += `<line x1="${padL}" x2="${w - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--faint)">${kfmt(v)}</text>`;
   const marcas = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
   const xl = marcas.map((i, k) => `<text x="${x(i)}" y="${h - 7}" text-anchor="${k === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" font-size="12" fill="var(--muted)">${esc(xLabel(i))}</text>`).join('');
+  const id = 'v' + (++vizSeq);
   const path = (s) => { let d = ''; s.vals.forEach((v, i) => { if (v === null) return; d += (d ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); }); return d; };
+  let beacon = '';
   const lines = series.map((s, k) => {
     const ult = s.vals.reduce((m, v, i) => (v === null ? m : i), -1);
-    const relleno = area && k === 0 ? `<path d="${path(s)}L${x(ult)},${y(lo)}L${x(0)},${y(lo)}Z" style="fill:${s.color}" fill-opacity="0.12"/>` : '';
-    return `${relleno}<path d="${path(s)}" fill="none" style="stroke:${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    const dStr = path(s);
+    if (!dStr) return '';
+    const relleno = area && k === 0 && ult >= 0
+      ? `<path class="viz-area" d="${dStr}L${x(ult).toFixed(1)},${y(lo).toFixed(1)}L${x(0).toFixed(1)},${y(lo).toFixed(1)}Z" fill="url(#vg-${id})"/>`
+      : '';
+    if (k === 0 && ult >= 0) {
+      const bx = x(ult).toFixed(1); const by = y(s.vals[ult]).toFixed(1);
+      beacon = `<g class="viz-beacon"><circle class="ff-radar-ring" cx="${bx}" cy="${by}" r="6" fill="none" style="stroke:${s.color}" stroke-width="1.8"/><circle class="viz-end-dot" cx="${bx}" cy="${by}" r="3.8" style="fill:${s.color}" stroke="var(--bg)" stroke-width="2"/></g>`;
+    }
+    return `${relleno}<path class="${s.dash ? 'viz-line-dash' : 'viz-line'}" ${s.dash ? '' : 'pathLength="1"'} d="${dStr}" fill="none" style="stroke:${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
   }).join('');
-  const id = 'v' + (++vizSeq);
   VIZ[id] = { series, n, x, y, xLabel, tip, w, h };
-  return `<div class="chart-int"><svg class="viz" data-viz="${id}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(aria)}">
-    ${grid}${lines}${xl}
+  const c0 = series[0] ? series[0].color : 'var(--s1)';
+  return `<div class="chart-int"><svg class="viz" data-anim="${animateNext ? '1' : '0'}" data-viz="${id}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(aria)}">
+    <defs>
+      <linearGradient id="vg-${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" style="stop-color:${c0}" stop-opacity="0.28"/>
+        <stop offset="100%" style="stop-color:${c0}" stop-opacity="0.01"/>
+      </linearGradient>
+    </defs>
+    ${grid}${lines}${beacon}${xl}
     <line class="viz-guide" x1="0" x2="0" y1="${padT}" y2="${h - padB}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 4" visibility="hidden"/>
-    ${series.map((s, k) => `<circle class="viz-dot" data-k="${k}" r="5" style="fill:${s.color}" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>`).join('')}
+    ${series.map((s, k) => `<circle class="viz-dot" data-k="${k}" r="5.5" style="fill:${s.color}" stroke="var(--bg)" stroke-width="2.2" visibility="hidden"/>`).join('')}
     <rect class="viz-hit" data-viz="${id}" x="${padL}" y="${padT}" width="${w - padL - padR}" height="${h - padT - padB}" fill="transparent"/>
   </svg><div class="ff-tip" hidden></div></div>`;
 }
@@ -125,15 +158,41 @@ document.addEventListener('pointermove', (e) => {
 });
 document.addEventListener('pointerdown', (e) => { if (e.target.classList && e.target.classList.contains('viz-hit')) vizTip(e.target.ownerSVGElement, e); });
 
-// Dona de gastos: un anillo con un espacio entre categorías y el total al centro.
+// Dona interactiva de gastos: barrido animado al entrar y centro vivo al pasar el cursor por cada segmento.
 export function donut(items, total) {
   const R = 70, C = 2 * Math.PI * R; let off = 0;
-  const segs = items.map((it) => {
-    const len = (it.total / total) * C; const s = `<circle cx="90" cy="90" r="${R}" fill="none" style="stroke:${it.color}" stroke-width="18" stroke-dasharray="${Math.max(0.5, len - 2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"><title>${esc(it.name)}: ${fmt(it.total)} (${Math.round((it.total / total) * 100)} %)</title></circle>`;
+  const segs = items.map((it, idx) => {
+    const len = (it.total / total) * C;
+    const drawLen = Math.max(0.5, len - 2).toFixed(2);
+    const pct = Math.round((it.total / total) * 100) + ' %';
+    const s = `<circle class="donut-seg" cx="90" cy="90" r="${R}" fill="none" data-name="${esc(it.name)}" data-val="${esc(kfmt(it.total))}" data-pct="${pct}" style="stroke:${it.color};--seg-len:${drawLen};--seg-c:${C.toFixed(2)};--seg-d:${(idx * 0.08).toFixed(2)}s" stroke-width="18" stroke-dasharray="${drawLen} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"><title>${esc(it.name)}: ${fmt(it.total)} (${pct})</title></circle>`;
     off += len; return s;
   }).join('');
-  return `<svg class="viz mx-auto" style="max-width:200px" viewBox="0 0 180 180" role="img" aria-label="Gastos por categoría, total ${fmt(total)}">
-    <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--line)" stroke-width="18" opacity=".35"/>${segs}
-    <text x="90" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">Gasto total</text>
-    <text x="90" y="104" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${kfmt(total)}</text></svg>`;
+  return `<svg class="viz" data-donut="1" data-anim="${animateNext ? '1' : '0'}" data-total="${esc(kfmt(total))}" style="max-width:205px" viewBox="0 0 180 180" role="img" aria-label="Gastos por categoría, total ${fmt(total)}">
+    <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--line)" stroke-width="18" opacity=".32"/>
+    <g class="donut-ring">${segs}</g>
+    <text class="donut-lbl" x="90" y="81" text-anchor="middle" font-size="11" fill="var(--muted)">Gasto total</text>
+    <text class="donut-val num" x="90" y="102" text-anchor="middle" font-size="16.5" font-weight="700" fill="currentColor">${kfmt(total)}</text>
+    <text class="donut-pct num" x="90" y="119" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--s1)"></text></svg>`;
 }
+
+document.addEventListener('pointerover', (e) => {
+  const seg = e.target.closest && e.target.closest('.donut-seg'); if (!seg) return;
+  const svg = seg.ownerSVGElement; if (!svg) return;
+  svg.classList.add('is-hovering');
+  seg.classList.add('is-active');
+  const lbl = svg.querySelector('.donut-lbl'); const val = svg.querySelector('.donut-val'); const pct = svg.querySelector('.donut-pct');
+  if (lbl) lbl.textContent = seg.dataset.name || '';
+  if (val) val.textContent = seg.dataset.val || '';
+  if (pct) pct.textContent = seg.dataset.pct || '';
+});
+document.addEventListener('pointerout', (e) => {
+  const seg = e.target.closest && e.target.closest('.donut-seg'); if (!seg) return;
+  const svg = seg.ownerSVGElement; if (!svg) return;
+  seg.classList.remove('is-active');
+  svg.classList.remove('is-hovering');
+  const lbl = svg.querySelector('.donut-lbl'); const val = svg.querySelector('.donut-val'); const pct = svg.querySelector('.donut-pct');
+  if (lbl) lbl.textContent = 'Gasto total';
+  if (val) val.textContent = svg.dataset.total || '';
+  if (pct) pct.textContent = '';
+});

@@ -29,12 +29,12 @@ export function tabCal() {
   const list = sel ? D.txs.filter((t) => t.date === sel) : [];
   return `
     ${pageTitle('Calendario', 'Cuánto gastaste cada día. Toca un día para ver sus movimientos.')}
-    <div class="row g-3">
+    <div class="row g-3 fade-up delay-1">
       <div class="col-lg-7"><div class="card"><div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <button class="btn btn-outline-secondary btn-sm" data-act="cal-month" data-ym="${FF.prevMonth(ym)}" aria-label="Mes anterior">&larr;</button>
+          <button class="btn btn-outline-secondary btn-sm touch-btn" data-act="cal-month" data-ym="${FF.prevMonth(ym)}" aria-label="Mes anterior">&larr;</button>
           <strong class="text-capitalize">${FF.monthName(ym)} ${y}</strong>
-          <button class="btn btn-outline-secondary btn-sm" data-act="cal-month" data-ym="${nextMonth(ym)}" aria-label="Mes siguiente">&rarr;</button>
+          <button class="btn btn-outline-secondary btn-sm touch-btn" data-act="cal-month" data-ym="${nextMonth(ym)}" aria-label="Mes siguiente">&rarr;</button>
         </div>
         <div class="cal-grid small text-body-secondary text-center mb-1">${['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((n) => `<div>${n}</div>`).join('')}</div>
         <div class="cal-grid">${cells}</div>

@@ -1,14 +1,15 @@
 /* Botones, formularios y teclas. Al final dibuja la página por primera vez. */
-import { RECUPERAR, S, SAMPLE_STATE } from './estado.js';
+import { RECUPERAR, S, SAMPLE_STATE, setModo } from './estado.js';
 import { PDF, api } from './importar.js';
-import { AI, ask } from './marco.js';
+import { AI, ask, limpiarChat, ejecutarAccionChat, toggleVozChat, copiarMensajeChat } from './marco.js';
 import { notificaciones, conCuenta, marcarLeidas, borrarNotif, SOLO_CON_CUENTA, avisoEjemplo, avisoSimple } from './notificaciones.js';
 import { D, render, go } from './render.js';
-import { abrirSesion, salir, runFintoc, importFile } from './sesion.js';
+import { abrirSesion, salir, runFintoc, runSandboxBank, importFile } from './sesion.js';
 import { setAnimateNext } from '../graficos/proyeccion.js';
 import { FF } from '../logica/index.js';
 import { mayus } from '../pantallas/comunes.js';
 import { avisoBoleta, subirBoleta } from '../pantallas/detalle.js';
+import { SIM, resetSim, refreshSimStage } from '../pantallas/salud.js';
 
 // Negocio o Personal elegido en la ventana de un movimiento, antes de guardar.
 export let pickedScope = null;
@@ -26,13 +27,38 @@ document.addEventListener('click', (e) => {
     case 'go-landing': go({ view: 'landing' }); break;
     case 'politica': e.preventDefault(); document.getElementById('politica').classList.remove('d-none'); document.getElementById('politica').scrollTop = 0; break;
     case 'cerrar-politica': document.getElementById('politica').classList.add('d-none'); break;
-    case 'try-sample': loadSample(); break;
+    case 'elegir-perfil': e.preventDefault(); go({ view: 'modo' }); break;
+    case 'try-sample': go({ view: 'modo' }); break;
+    case 'landing-modo': setModo(el.dataset.modo); setAnimateNext(true); render(); break;
+    case 'onboard-modo': setModo(el.dataset.modo); setAnimateNext(false); render(); break;
+    case 'pick-modo': {
+      const m = el.dataset.modo || 'negocio';
+      setModo(m);
+      if (S.user && S.accounts.length && S.consent) go({ view: 'app', tab: 'inicio', importMsg: null });
+      else if (S.user) go({ view: 'onboard', step: S.holder && S.consent ? 2 : 1 });
+      else go({ view: 'auth', authMode: 'registro', sheetId: null });
+      break;
+    }
+    case 'switch-modo': setModo(el.dataset.modo); setAnimateNext(true); render(); break;
     case 'bank': PDF.file = null; go({ bank: el.dataset.bank, importMsg: null }); break;
     case 'fintoc-connect': runFintoc(true); break;
     case 'fintoc-sync': runFintoc(false); break;
+    case 'fintoc-sandbox': runSandboxBank(el.dataset.tipo || 'rut'); break;
     case 'finish': go({ view: 'app', tab: 'inicio', importMsg: null }); break;
-    case 'tab': go({ tab: el.dataset.tab, sheetId: null }); break;
+    case 'tab': if (el.closest('#chat') && window.innerWidth < 1200) S.chatOpen = false; go({ tab: el.dataset.tab, sheetId: null }); break;
     case 'filter': S.filter = el.dataset.f; render(); break;
+    case 'clear-filters': S.query = ''; S.accFilter = 'todas'; S.filter = 'todos'; render(); break;
+    case 'lens': S.panelLens = el.dataset.lens || 'resumen'; setAnimateNext(true); render(); break;
+    case 'ir-mov-scope': S.filter = el.dataset.f || 'todos'; S.query = ''; S.accFilter = 'todas'; go({ tab: 'movimientos', sheetId: null }); break;
+    case 'sii-modo': S.siiRetenido = el.dataset.retenido === '1'; setAnimateNext(false); render(); break;
+    case 'open-sim': {
+      if (S.panelLens !== 'resumen' && S.panelLens !== 'negocio') { S.panelLens = 'resumen'; setAnimateNext(true); render(); }
+      const dr = document.getElementById('sim-drawer');
+      if (dr) { dr.open = true; if (dr.scrollIntoView) dr.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      break;
+    }
+    case 'sim-preset': SIM.extraIncome = Number(el.dataset.inc) || 0; SIM.extraExpense = Number(el.dataset.exp) || 0; SIM.dailyDelta = Number(el.dataset.day) || 0; setAnimateNext(true); render(); break;
+    case 'sim-reset': resetSim(); setAnimateNext(true); render(); break;
     case 'cal-month': S.calMonth = el.dataset.ym; S.calDay = null; render(); break;
     case 'cal-day': S.calDay = el.dataset.day; render(); break;
     case 'open-tx': pickedScope = null; S.sheetId = el.dataset.id; render(); setTimeout(() => { const b = document.querySelector('.sheet button'); if (b) b.focus(); }, 0); break;
@@ -40,6 +66,9 @@ document.addEventListener('click', (e) => {
     case 'pick-scope': pickedScope = el.dataset.scope; document.querySelectorAll('[data-act="pick-scope"]').forEach((b) => { b.setAttribute('aria-pressed', String(b === el)); b.classList.toggle('active', b === el); }); break;
     case 'save-tx': saveTx(); break;
     case 'ask-idea': ask(el.dataset.q); break;
+    case 'chat-exec': ejecutarAccionChat(Number(el.dataset.idx)); break;
+    case 'chat-mic': toggleVozChat(); break;
+    case 'chat-copy': copiarMensajeChat(Number(el.dataset.idx)); break;
     case 'chat': S.chatOpen = !S.chatOpen; setAnimateNext(false); render(); if (S.chatOpen) { const c = document.getElementById('ask-q'); if (c && !c.disabled) c.focus(); } break;
     case 'notif': S.notifOpen = !S.notifOpen; if (S.notifOpen) marcarLeidas(); setAnimateNext(false); render(); break;
     case 'notif-abrir': el.closest('.toast') && el.closest('.toast').remove(); S.notifOpen = true; marcarLeidas(); setAnimateNext(false); render(); break;
@@ -51,9 +80,9 @@ document.addEventListener('click', (e) => {
       if (r.confirmado) { S.user.confirmado = true; render(); avisoSimple('Correo confirmado', 'Tu correo ya estaba confirmado.'); }
       else avisoSimple('Correo enviado', `Te enviamos el link de nuevo a ${S.user.email}.`);
     }, (er) => avisoSimple('No se pudo enviar', er.message)); break;
-    case 'salir-ejemplo': salir(); break;
-    case 'ver-revisar': go({ tab: 'movimientos', filter: 'revisar', sheetId: null }); break;
-    case 'chat-nuevo': AI.msgs = []; AI.error = ''; render(); break;
+    case 'salir-ejemplo': limpiarChat(); salir(); break;
+    case 'ver-revisar': if (el.closest('#chat') && window.innerWidth < 1200) S.chatOpen = false; go({ tab: 'movimientos', filter: 'revisar', sheetId: null }); break;
+    case 'chat-nuevo': limpiarChat(); render(); break;
     case 'add-account': go({ view: 'onboard', step: 2, importMsg: null }); break;
     case 'remove-acc': S.boletas = S.boletas.filter((b) => !b.movimiento.startsWith(el.dataset.id + ':')); S.accounts = S.accounts.filter((a) => a.id !== el.dataset.id); if (!S.accounts.length) go({ view: 'onboard', step: 2 }); else render(); break;
     case 'export': S.exportOpen = !S.exportOpen; render(); break;
@@ -71,9 +100,12 @@ document.addEventListener('click', (e) => {
     case 'logout': api('/api/logout', { method: 'POST' }).catch(() => {}); salir(); break;
   }
 });
-export function loadSample() {
+export function loadSample(modo) {
+  resetSim(); S.siiRetenido = false;
   S.holder = 'Valentina Rojas Fuentes'; S.consent = true; S.sample = true;
   S.accounts = JSON.parse(JSON.stringify(SAMPLE_STATE.accounts)); S.rules = { __tx: {}, __internal: {} };
+  setModo(modo || 'negocio');
+  S.panelLens = modo === 'negocio' ? 'negocio' : 'resumen';
   S.reglas = []; S.boletas = []; S.notifs = []; S.notifBorradas = [];
   S.presupuestos = [{ categoria: 'supermercado', monto: 80000 }, { categoria: 'herramienta de trabajo', monto: 20000 }, { categoria: 'transporte', monto: 25000 }];
   S.metas = [{ nombre: 'Fondo de emergencia', monto: 1500000, fecha: '2027-06-30', aporte: 150000, ahorrado: 300000 }];
@@ -143,14 +175,17 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { S.query = e.target.value; const pos = e.target.selectionStart; render(); const q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
   if (e.target.id === 'is-internal') { const b = document.getElementById('scope-block'); if (b) b.style.opacity = e.target.checked ? '.4' : '1'; }
+  if (e.target.id === 'sim-ingreso') { SIM.extraIncome = Number(e.target.value) || 0; refreshSimStage(D); }
+  if (e.target.id === 'sim-gasto') { SIM.extraExpense = Number(e.target.value) || 0; refreshSimStage(D); }
+  if (e.target.id === 'sim-diario') { SIM.dailyDelta = Number(e.target.value) || 0; refreshSimStage(D); }
 });
 document.addEventListener('change', (e) => {
   if (S.sample && ['minimum', 'file', 'boleta-file'].includes(e.target.id)) { e.target.value = e.target.id === 'minimum' ? S.minimum : ''; avisoEjemplo(); return; }
   if (e.target.id === 'file' && e.target.files[0]) importFile(e.target.files[0]);
   if (e.target.id === 'boleta-file' && e.target.files[0]) subirBoleta(e.target.files[0]);
   if (e.target.id === 'accf') { S.accFilter = e.target.value; render(); }
-  if (e.target.id === 'periodo') { S.periodo = Number(e.target.value) || 90; render(); }
-  if (e.target.id === 'minimum') { const v = Math.max(0, Number(e.target.value) || 0); S.minimum = v; render(); }
+  if (e.target.id === 'periodo') { S.periodo = Number(e.target.value) || 90; setAnimateNext(true); render(); }
+  if (e.target.id === 'minimum') { const v = Math.max(0, Number(e.target.value) || 0); S.minimum = v; setAnimateNext(true); render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('politica').classList.add('d-none');
   if (e.key === 'Escape' && S.chatOpen && window.innerWidth < 1200 && S.view === 'app') { S.chatOpen = false; render(); } if (e.key === 'Escape' && S.sheetId) { S.sheetId = null; render(); } });
