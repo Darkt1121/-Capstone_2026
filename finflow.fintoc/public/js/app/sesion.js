@@ -1,5 +1,5 @@
 /* Cuentas de usuario (correo y contraseña) y guardado en el servidor. */
-import { STORE, FINTOC, S, reiniciarEstado } from './estado.js';
+import { STORE, FINTOC, S, reiniciarEstado, getModo, setModo } from './estado.js';
 import { bankShort, readFile, PDF, POLITICA, readPdf, api } from './importar.js';
 import { render, go } from './render.js';
 import { FF } from '../logica/index.js';
@@ -14,7 +14,9 @@ export async function abrirSesion(ruta, datos) {
 }
 export function salir() {
   clearTimeout(porSubir); SUBIDO.ajustes = ''; SUBIDO.cuentas = {}; SUBIDO.listas = {};
-  reiniciarEstado(); try { localStorage.removeItem(STORE); } catch (e) { /* sin almacenamiento */ }
+  reiniciarEstado();
+  try { localStorage.removeItem(STORE); } catch (e) { /* sin almacenamiento */ }
+  try { sessionStorage.removeItem('finflow-chat-v2'); } catch (e) { /* sin sessionStorage */ }
   render(); window.scrollTo(0, 0);
 }
 
@@ -38,8 +40,10 @@ export async function cargarDatos(usuario) {
     S.notifs = ns.filter((n) => !n.borrada).map(({ borrada, ...n }) => n); S.notifBorradas = ns.filter((n) => n.borrada).map((n) => n.clave);
     for (const k of LISTAS) SUBIDO.listas[k] = JSON.stringify(S[k]);
   } else if (!mismoUsuario) {
-    // Cuenta sin datos: no se mezcla con los datos de ejemplo ni con los de otra persona.
-    Object.assign(S, { holder: '', consent: false, accounts: [], rules: { __tx: {}, __internal: {} }, reglas: [], presupuestos: [], metas: [], boletas: [], notifs: [], notifBorradas: [], sample: false });
+    // Cuenta nueva sin datos previos: se conserva el perfil (Negocio o Personal) elegido al registrarse.
+    const modoElegido = getModo(S);
+    Object.assign(S, { holder: usuario.nombre || '', consent: false, accounts: [], rules: { __tx: {}, __internal: {}, __modo: modoElegido }, reglas: [], presupuestos: [], metas: [], boletas: [], notifs: [], notifBorradas: [], sample: false });
+    setModo(modoElegido);
   }
   S.user = { email: usuario.email, name: usuario.nombre, confirmado: usuario.confirmado !== false };
 }
@@ -118,6 +122,40 @@ export async function runFintoc(connect) {
     if (e.message === '__cancel__') { render(); return; }
     FINTOC.msg = e.message; go({ importMsg: { ok: false, text: e.message } });
   }
+}
+
+// Conexión bancaria simulada (Sandbox local de solo lectura) cuando el servidor no tiene llaves de Fintoc.
+// Nunca solicita RUT ni claves bancarias; carga cuentas demostrativas adaptadas al nombre del titular actual.
+export async function runSandboxBank(tipo) {
+  if (FINTOC.busy) return;
+  if (S.accounts.length >= 3) {
+    go({ importMsg: { ok: false, text: 'Ya tienes 3 cuentas activas. Quita una en Perfil para conectar otra.' } });
+    return;
+  }
+  FINTOC.busy = true; render();
+  const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducido) await new Promise((ok) => setTimeout(ok, 450));
+  const titular = (S.holder || (S.user && S.user.name) || 'Titular').trim().toUpperCase();
+  const adaptar = (csv) => String(csv || '').replace(/VALENTINA ROJAS FUENTES/gi, titular);
+  const fuentes = tipo === 'mp'
+    ? [['sync_mp', 'Mercado Pago', 'Mercado Pago', adaptar(window.SAMPLE_MP)]]
+    : [['sync_rut', 'CuentaRUT', 'BancoEstado CuentaRUT', adaptar(window.SAMPLE_RUT)]];
+
+  if (S.sample) { S.accounts = []; S.sample = false; }
+  let added = 0; let dup = 0;
+  for (const [id, name, bank, raw] of fuentes) {
+    const parsed = FF.parseStatement(raw);
+    let acc = S.accounts.find((a) => a.id === id || a.bank === bank);
+    if (acc) {
+      const m = FF.mergeRows(acc.rows, parsed.rows);
+      acc.rows = m.rows; added += m.added; dup += m.duplicates;
+    } else if (S.accounts.length < 3) {
+      S.accounts.push({ id, name, bank, source: 'lectura', rows: parsed.rows });
+      added += parsed.rows.length;
+    }
+  }
+  FINTOC.busy = false;
+  go({ importMsg: { ok: true, text: `Cuenta vinculada en modo solo lectura: ${added} movimientos sincronizados${dup ? ` (${dup} repetidos ignorados)` : ''}.` } });
 }
 export async function importFile(file, clave) {
   PDF.file = null; PDF.error = '';

@@ -92,7 +92,7 @@ export function notifBoton() {
   </div>`;
 }
 // Con datos de ejemplo se puede mirar todo, pero no guardar ni cambiar nada.
-export const SOLO_CON_CUENTA = new Set(['add-account', 'remove-acc', 'fintoc-connect', 'fintoc-sync', 'ask-delete', 'do-delete', 'save-tx', 'dup', 'quitar-regla', 'quitar-presupuesto', 'quitar-meta', 'aportar', 'quitar-boleta']);
+export const SOLO_CON_CUENTA = new Set(['add-account', 'remove-acc', 'fintoc-connect', 'fintoc-sync', 'fintoc-sandbox', 'ask-delete', 'do-delete', 'save-tx', 'dup', 'quitar-regla', 'quitar-presupuesto', 'quitar-meta', 'aportar', 'quitar-boleta']);
 export function avisoEjemplo() {
   const caja = document.getElementById('toasts'); if (!caja) return;
   caja.querySelectorAll('.toast-ejemplo').forEach((t) => t.remove());

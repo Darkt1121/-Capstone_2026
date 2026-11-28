@@ -6,7 +6,7 @@ import { importFile } from './sesion.js';
 import { animateNext, setAnimateNext, countUp } from '../graficos/proyeccion.js';
 import { viewOnboard } from '../pantallas/configuracion.js';
 import { viewAuth } from '../pantallas/cuenta.js';
-import { viewLanding } from '../pantallas/portada.js';
+import { viewLanding, viewModo } from '../pantallas/portada.js';
 
 // render
 // Datos calculados de lo que se está mostrando (se recalculan en cada render).
@@ -14,7 +14,7 @@ export let D = null;
 export function render() {
   D = S.accounts.length ? derive(S) : null;
   if (S.view === 'app' && !D) S.view = 'onboard';
-  const html = { landing: viewLanding, auth: viewAuth, onboard: viewOnboard, app: viewApp }[S.view]();
+  const html = { landing: viewLanding, modo: viewModo, auth: viewAuth, onboard: viewOnboard, app: viewApp }[S.view]();
   $root.innerHTML = html;
   save();
   afterRender();
