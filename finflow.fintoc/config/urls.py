@@ -1,5 +1,5 @@
-"""Direcciones de FinFlow: las pantallas (finanzas), las cuentas de usuario, el asistente y Fintoc
-(integraciones) y el panel de administración."""
+# Direcciones de FinFlow: las pantallas (finanzas), las cuentas de usuario, el asistente y Fintoc
+# (integraciones) y el panel de administración.
 
 from django.contrib import admin
 from django.contrib.staticfiles.views import serve as serve_estatico

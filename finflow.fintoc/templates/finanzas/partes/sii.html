@@ -1,6 +1,7 @@
-{% load finflow %}{% comment %}Bolsillo SII · Honorarios 2026 (15,25 %). "sii" viene de calcular_sii().{% endcomment %}
+{% load finflow %}<!-- Bolsillo SII · Honorarios 2026 (15,25 %). "sii" viene de calcular_sii(). -->
 <div class="card card-lift h-100"><div class="card-body d-flex flex-column justify-content-between gap-3">
   <div>
+    <!-- Título y selector: pago directo F29 o empresa retuvo -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <span class="step-num">Bolsillo SII · Honorarios 2026 (15,25 %)</span>
       <form method="post" action="{% url 'sii_retencion' %}" class="btn-group btn-group-sm" role="group" aria-label="Modalidad retención SII">
@@ -9,6 +10,7 @@
         <button name="retenido" value="1" class="btn {% if sii.retenido %}btn-primary{% else %}btn-outline-secondary{% endif %} py-1 px-2">Empresa retuvo</button>
       </form>
     </div>
+    <!-- Monto a apartar para el SII y sueldo libre -->
     <div class="row g-2 mt-1">
       <div class="col-6"><div class="subtile py-2 px-3 h-100">
         <div class="small text-body-secondary">{% if sii.retenido %}Retención ya cubierta{% else %}Apartar para SII (15,25 %){% endif %}</div>
@@ -20,5 +22,6 @@
       </div></div>
     </div>
   </div>
+  <!-- Detalle del mes -->
   <div class="small text-body-secondary">En <strong>{{ sii.mesNombre|cap }}</strong> recibiste <strong class="num text-body">{{ sii.ingresoBanco|pesos }}</strong> de clientes{% if sii.retenido %} (~<span class="num">{{ sii.brutoEstimado|pesos }}</span> brutos con retención Ley 21.133 pagada por la empresa).{% else %}: aparta esa reserva antes de pasar la ganancia a tus gastos personales.{% endif %}</div>
 </div></div>

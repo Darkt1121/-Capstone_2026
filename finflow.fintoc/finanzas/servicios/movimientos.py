@@ -1,14 +1,16 @@
-"""Arma la lista de movimientos de todas las cuentas y une cartolas sin repetir."""
+# Arma la lista de movimientos de todas las cuentas y une cartolas sin repetir.
 
 from .clasificacion import categoria_de, clasificar, datos_comercio, clave_persona
 from .traspasos import marcar_repetidos, marcar_internos
 from .util import normalizar
 
 
+# Orden de los movimientos: por fecha y luego por línea de la cartola.
 def _orden(t):
     return (t['date'], t['_line'])
 
 
+# Junta las cuentas en una sola lista de movimientos clasificados.
 def armar_movimientos(accounts, holder_name, user_rules, custom_rules):
     user_rules = user_rules or {}
     txs = []
@@ -39,8 +41,9 @@ def armar_movimientos(accounts, holder_name, user_rules, custom_rules):
     return txs
 
 
+# Une filas nuevas a una cuenta, sin duplicados (misma fecha, glosa, monto y orden en el día).
 def unir_filas(existing, incoming):
-    """Une filas nuevas a una cuenta, sin duplicados (misma fecha, glosa, monto y orden en el día)."""
+    # Clave para reconocer la misma fila en dos cartolas.
     def base(r):
         return f"{r['date']}|{normalizar(r['description'])}|{r['amount']}"
 

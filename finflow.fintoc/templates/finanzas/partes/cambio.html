@@ -1,1 +1,1 @@
-{% load finflow %}<span class="badge badge-review">{% if c.pct > 0 %}Subió{% else %}Bajó{% endif %} {{ c.pct|absoluto }} %: antes {{ c.prev|pesos }}</span>
+<!-- Etiqueta de cuánto subió o bajó un monto respecto al período anterior -->{% load finflow %}<span class="badge badge-review">{% if c.pct > 0 %}Subió{% else %}Bajó{% endif %} {{ c.pct|absoluto }} %: antes {{ c.prev|pesos }}</span>

@@ -1,4 +1,4 @@
-"""Panel de administración de Django (/admin): usuarios."""
+# Panel de administración de Django (/admin): usuarios.
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -6,6 +6,7 @@ from django.contrib.auth.admin import UserAdmin
 from .models import Usuario
 
 
+# Usuarios en el panel de administración (entran con su correo).
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     ordering = ('email',)

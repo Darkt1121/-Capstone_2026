@@ -1,7 +1,6 @@
-"""Servicios externos: Fintoc (banco) y Groq (asistente).
-
-Se usan con requests. Las llaves salen de la configuración del servidor.
-"""
+# Servicios externos: Fintoc (banco) y Groq (asistente).
+#
+# Se usan con requests. Las llaves salen de la configuración del servidor.
 
 import json
 import re
@@ -16,8 +15,8 @@ _LLAVE_SK_VALIDA = re.compile(r'sk_[A-Za-z0-9_-]{20,}')
 _LLAVE_PK_VALIDA = re.compile(r'pk_[A-Za-z0-9_-]{20,}')
 
 
+# Evita filtrar llaves, tokens o detalles sensibles devueltos por un proveedor externo.
 def _mensaje_seguro(texto, respaldo):
-    """Evita filtrar llaves, tokens o detalles sensibles devueltos por un proveedor externo."""
     if not isinstance(texto, str) or not texto.strip():
         return respaldo
     limpio = _PATRON_SECRETO.sub('[oculto]', texto).strip()
@@ -26,16 +25,17 @@ def _mensaje_seguro(texto, respaldo):
     return limpio[:240]
 
 
+# Un servicio externo respondió con error; el mensaje se le muestra al usuario.
 class ErrorExterno(Exception):
-    """Un servicio externo respondió con error; el mensaje se le muestra al usuario."""
 
+    # Guarda el código HTTP de la respuesta.
     def __init__(self, status, mensaje):
         super().__init__(mensaje)
         self.status = status
 
 
+# Devuelve (código HTTP, JSON de la respuesta o None). Los errores de red los lanza requests.
 def _pedir(metodo, url, headers=None, body=None, query=None, timeout=30):
-    """Devuelve (código HTTP, JSON de la respuesta o None). Los errores de red los lanza requests."""
     r = requests.request(metodo, url, headers={'User-Agent': 'FinFlow/1.0', **(headers or {})}, json=body, params=query,
                          timeout=timeout)
     try:
@@ -46,12 +46,14 @@ def _pedir(metodo, url, headers=None, body=None, query=None, timeout=30):
 
 # ---------- Fintoc ----------
 
+# True si hay llaves de Fintoc válidas en el .env.
 def fintoc_activo():
     sk = (settings.FINTOC_SECRET_KEY or '').strip()
     pk = (settings.FINTOC_PUBLIC_KEY or '').strip()
     return bool(_LLAVE_SK_VALIDA.fullmatch(sk) and _LLAVE_PK_VALIDA.fullmatch(pk))
 
 
+# Llamada a la API de Fintoc.
 def fintoc(metodo, ruta, query=None, body=None):
     try:
         status, j = _pedir(metodo, settings.FINTOC_API + ruta, headers={'Authorization': settings.FINTOC_SECRET_KEY, 'Accept': 'application/json'},
@@ -66,6 +68,7 @@ def fintoc(metodo, ruta, query=None, body=None):
     return j
 
 
+# Todos los movimientos de una cuenta de Fintoc desde una fecha (página por página).
 def todos_los_movimientos(cuenta_id, link_token, desde):
     out = []
     for pagina in range(1, 31):
@@ -79,8 +82,8 @@ def todos_los_movimientos(cuenta_id, link_token, desde):
     return out
 
 
+# Movimiento de Fintoc -> fila de FinFlow: fecha, descripción, monto (+ abono / - cargo).
 def a_fila(m, i):
-    """Movimiento de Fintoc -> fila de FinFlow: fecha, descripción, monto (+ abono / - cargo)."""
     return {'date': str(m.get('post_date'))[:10],
             'description': ' '.join(str(m.get('description') or m.get('comment') or 'Movimiento').split()),
             'amount': round(float(m.get('amount') or 0)), 'balance': None, '_line': i}
@@ -112,6 +115,7 @@ SISTEMA_PERSONAL = (
 )
 
 
+# Le pregunta al asistente (Groq) con el resumen de los números del usuario.
 def preguntar_groq(pregunta, resumen, historia):
     modo = resumen.get('modo_activo') if isinstance(resumen, dict) else 'negocio'
     sistema = SISTEMA_PERSONAL if modo == 'personal' else SISTEMA_NEGOCIO

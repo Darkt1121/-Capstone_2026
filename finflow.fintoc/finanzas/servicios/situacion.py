@@ -1,5 +1,5 @@
-"""Junta todo lo que necesitan las pantallas: movimientos clasificados, saldos, proyección, resumen del mes,
-salud, SII, presupuestos, metas y avisos. Equivale a derive() de la página."""
+# Junta todo lo que necesitan las pantallas: movimientos clasificados, saldos, proyección, resumen del mes,
+# salud, SII, presupuestos, metas y avisos. Equivale a derive() de la página.
 
 import hashlib
 import json
@@ -18,8 +18,8 @@ from .util import clave_mes, mes_anterior
 MINIMO_INICIAL = 400000
 
 
+# Los datos calculados a partir de las cuentas (None si no hay cuentas).
 def derivar(accounts, holder, rules, reglas, minimum):
-    """Los datos calculados a partir de las cuentas (None si no hay cuentas)."""
     if not accounts:
         return None
     txs = armar_movimientos(accounts, holder, rules, reglas)
@@ -41,8 +41,8 @@ def derivar(accounts, holder, rules, reglas, minimum):
             'month': resumen_mes(txs, ym)}
 
 
+# Las cuentas del usuario con sus movimientos, con la misma forma que usaba la página (solo las que tienen movimientos).
 def cuentas_de(usuario):
-    """Las cuentas del usuario con sus movimientos, con la misma forma que usaba la página (solo las que tienen movimientos)."""
     from finanzas.models import Cuenta, Movimiento
 
     cuentas = []
@@ -55,8 +55,8 @@ def cuentas_de(usuario):
     return cuentas
 
 
+# Lo que el usuario tiene guardado, con la misma forma que usaba la página.
 def estado(usuario, con_cuentas=True):
-    """Lo que el usuario tiene guardado, con la misma forma que usaba la página."""
     from finanzas.models import Ajustes
 
     a = Ajustes.objects.filter(usuario=usuario).first()
@@ -73,10 +73,10 @@ def estado(usuario, con_cuentas=True):
     }
 
 
+# Llave del cálculo guardado: cambia apenas cambia algo que lo afecta (movimientos, cuentas, titular,
+# correcciones, reglas o mínimo). Los movimientos nuevos siempre traen ids nuevos, así que con la cantidad y
+# el id más alto basta para saber si cambiaron.
 def huella(usuario, e):
-    """Llave del cálculo guardado: cambia apenas cambia algo que lo afecta (movimientos, cuentas, titular,
-    correcciones, reglas o mínimo). Los movimientos nuevos siempre traen ids nuevos, así que con la cantidad y
-    el id más alto basta para saber si cambiaron."""
     from finanzas.models import Cuenta, Movimiento
 
     movs = Movimiento.objects.filter(cuenta__usuario=usuario).aggregate(n=Count('id'), ultimo=Max('id'))
@@ -85,13 +85,13 @@ def huella(usuario, e):
     return f'situacion:{usuario.pk}:' + hashlib.sha256(datos.encode()).hexdigest()
 
 
+# Todo lo que muestran las pantallas. "hoy_real" es la fecha de hoy (por defecto, la del servidor).
+# "modo" reemplaza el guardado (lo usa el usuario de ejemplo, que elige el modo en su sesión). Si el usuario
+# no tiene cuentas, "d" es None.
+#
+# Clasificar los movimientos y proyectar el saldo es lo que más cuesta (segundos con miles de movimientos), así
+# que se guarda en la caché "calculos" con la huella de los datos y se reusa mientras no cambien.
 def situacion(usuario, sii_retenido=False, ejemplo=False, hoy_real=None, modo=None):
-    """Todo lo que muestran las pantallas. "hoy_real" es la fecha de hoy (por defecto, la del servidor).
-    "modo" reemplaza el guardado (lo usa el usuario de ejemplo, que elige el modo en su sesión). Si el usuario
-    no tiene cuentas, "d" es None.
-
-    Clasificar los movimientos y proyectar el saldo es lo que más cuesta (segundos con miles de movimientos), así
-    que se guarda en la caché "calculos" con la huella de los datos y se reusa mientras no cambien."""
     e = estado(usuario, con_cuentas=False)
     if modo:
         e['modo'] = modo
@@ -105,8 +105,8 @@ def situacion(usuario, sii_retenido=False, ejemplo=False, hoy_real=None, modo=No
     return armar(e, usuario, sii_retenido, ejemplo, hoy_real, d=calculo['d'])
 
 
+# Lo mismo que situacion(), a partir de un estado ya leído (sirve para probar sin base de datos).
 def armar(e, usuario, sii_retenido=False, ejemplo=False, hoy_real=None, d=None):
-    """Lo mismo que situacion(), a partir de un estado ya leído (sirve para probar sin base de datos)."""
     if d is None:
         d = derivar(e['accounts'], e['holder'], e['rules'], e['reglas'], e['minimum'])
     out = {'estado': e, 'modo': e['modo'], 'd': d}

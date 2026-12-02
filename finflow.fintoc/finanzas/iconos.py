@@ -1,4 +1,4 @@
-"""Íconos SVG de FinFlow (los mismos de la página anterior)."""
+# Íconos SVG de FinFlow (los mismos de la página anterior).
 
 ICONOS = {
     "logo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 16l5-5 4 3 7-8\"/></svg>",

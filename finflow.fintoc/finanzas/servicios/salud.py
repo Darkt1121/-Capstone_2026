@@ -1,5 +1,5 @@
-"""Salud financiera (0-100) y días de autonomía, bolsillo SII (15,25 % de las boletas de honorarios 2026)
-y el simulador "¿Qué pasa si…?" sobre la proyección."""
+# Salud financiera (0-100) y días de autonomía, bolsillo SII (15,25 % de las boletas de honorarios 2026)
+# y el simulador "¿Qué pasa si…?" sobre la proyección.
 
 import math
 
@@ -11,9 +11,9 @@ TASA_SII_2026 = 0.1525   # retención de honorarios en Chile 2026 (Ley 21.133)
 SIN_SIMULACION = {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}
 
 
+# Puntaje de salud financiera (0-100), días de autonomía y la acción recomendada.
+# "presupuestos" son los topes del usuario y "modo" es 'negocio' o 'personal'.
 def calcular_salud(d, presupuestos, modo):
-    """Puntaje de salud financiera (0-100), días de autonomía y la acción recomendada.
-    "presupuestos" son los topes del usuario y "modo" es 'negocio' o 'personal'."""
     p, m = d['proj'], d['month']
     desde90 = sumar_dias(d['today'], -90)
     hist = [t for t in d['txs'] if not t['internal'] and not t.get('dup') and t['date'] <= d['today']]
@@ -83,9 +83,9 @@ def calcular_salud(d, presupuestos, modo):
             'quemaDiaria': quema_diaria, 'porRevisar': por_revisar, 'accion': accion}
 
 
+# Bolsillo SII. Si el mes en curso aún no tiene cobros del negocio, usa el último mes cerrado.
+# "retenido": la empresa ya retuvo el 15,25 % (si no, hay que apartarlo para pagarlo en el F29).
 def calcular_sii(d, retenido):
-    """Bolsillo SII. Si el mes en curso aún no tiene cobros del negocio, usa el último mes cerrado.
-    "retenido": la empresa ya retuvo el 15,25 % (si no, hay que apartarlo para pagarlo en el F29)."""
     ym_hoy = clave_mes(d['today'])
     actual = resumen_mes(d['txs'], ym_hoy)
     usar_actual = actual['ingreso_negocio'] > 0
@@ -101,13 +101,14 @@ def calcular_sii(d, retenido):
     return {**comun, 'brutoEstimado': ingreso, 'montoSII': reserva, 'utilidadLiquida': ref['utilidad'] - reserva}
 
 
+# True si el simulador tiene algún valor distinto de 0.
 def hay_simulacion(sim):
     return bool(sim) and any(sim.get(k, 0) != 0 for k in SIN_SIMULACION)
 
 
+# Escenario "¿Qué pasa si…?": un ingreso extra, un gasto hoy y un cambio en el gasto diario.
+# "sim" tiene extraIncome, extraExpense y dailyDelta. Devuelve los datos con la proyección simulada.
 def simular_escenario(d, sim, minimum):
-    """Escenario "¿Qué pasa si…?": un ingreso extra, un gasto hoy y un cambio en el gasto diario.
-    "sim" tiene extraIncome, extraExpense y dailyDelta. Devuelve los datos con la proyección simulada."""
     if not hay_simulacion(sim):
         return d
     inc, exp, day = sim.get('extraIncome', 0), sim.get('extraExpense', 0), sim.get('dailyDelta', 0)

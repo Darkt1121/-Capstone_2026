@@ -1,4 +1,4 @@
-"""Antes de entrar: portada, elección Negocio/Personal, política de privacidad y datos de ejemplo."""
+# Antes de entrar: portada, elección Negocio/Personal, política de privacidad y datos de ejemplo.
 
 from django.conf import settings
 from django.contrib.auth import login
@@ -13,6 +13,7 @@ from ..servicios import graficos
 from .comun import volver
 
 
+# Portada pública. Si ya entró, lo manda a su panel.
 def portada(request):
     if request.user.is_authenticated:
         return redirect('inicio' if es_demo(request.user) else pantalla_inicial(request.user))
@@ -23,8 +24,8 @@ def portada(request):
                                                      'grafico': graficos.proyeccion(d, 640, 220)})
 
 
+# Elección Negocio o Personal antes de crear la cuenta (o para cambiarla en la configuración inicial).
 def perfil_de_uso(request):
-    """Elección Negocio o Personal antes de crear la cuenta (o para cambiarla en la configuración inicial)."""
     if request.method == 'POST':
         modo = request.POST.get('modo')
         if modo in MODOS:
@@ -36,20 +37,22 @@ def perfil_de_uso(request):
     return render(request, 'finanzas/perfil_de_uso.html', {'modo': modo_elegido(request)})
 
 
+# Política de privacidad.
 def politica(request):
     return render(request, 'finanzas/politica.html', {'version': '/'.join(reversed(POLITICA.split('-'))),
                                                       'contacto': settings.CONTACT_EMAIL})
 
 
+# "Probar con datos de ejemplo": entra como el usuario de ejemplo (solo para mirar).
 @require_POST
 def ejemplo(request):
-    """"Probar con datos de ejemplo": entra como el usuario de ejemplo (solo para mirar)."""
     modo = request.POST.get('modo') if request.POST.get('modo') in MODOS else 'negocio'
     login(request, demo.usuario(), backend='django.contrib.auth.backends.ModelBackend')
     request.session['modo'] = modo   # después del login, que renueva la sesión
     return redirect('inicio')
 
 
+# Cambia entre modo Negocio y Personal.
 @require_POST
 @login_required
 def cambiar_modo(request):

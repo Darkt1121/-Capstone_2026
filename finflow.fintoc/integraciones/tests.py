@@ -1,13 +1,13 @@
-"""Conexión con Fintoc: cuándo se activa según las llaves del servidor."""
+# Conexión con Fintoc: cuándo se activa según las llaves del servidor.
 
 from django.test import SimpleTestCase, override_settings
 
 from integraciones import externos
 
 
+# Fintoc se activa con llaves que empiezan con sk_ / pk_, aunque traigan "_" en el resto
+# (antes una revisión demasiado estricta escondía el botón "Conectar mi banco").
 class LlavesFintocTest(SimpleTestCase):
-    """Fintoc se activa con llaves que empiezan con sk_ / pk_, aunque traigan "_" en el resto
-    (antes una revisión demasiado estricta escondía el botón "Conectar mi banco")."""
 
     @override_settings(FINTOC_SECRET_KEY='sk_test_Abc123_def456-GHI789jkl012', FINTOC_PUBLIC_KEY='pk_test_Xyz987_wvu654-TSR321qpo000')
     def test_llaves_con_guion_bajo(self):
@@ -23,8 +23,8 @@ class LlavesFintocTest(SimpleTestCase):
 
 
 
+# El resumen que recibe la IA y las acciones que propone dan lo mismo que la página original (marco.js).
 class AsistenteTest(SimpleTestCase):
-    """El resumen que recibe la IA y las acciones que propone dan lo mismo que la página original (marco.js)."""
 
     def test_igual_que_la_pagina(self):
         from finanzas.tests.oraculo import normal, oraculo, situacion_de

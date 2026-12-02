@@ -1,10 +1,12 @@
 {% extends 'acceso.html' %}
 {% load static %}
 {% block panel %}
+<!-- Pantalla de espera mientras se abre la ventana de Fintoc -->
 <div class="card"><div class="card-body p-4 p-sm-5 text-center">
   {% include 'marca.html' %}
   <h1 class="h4 fw-bold mt-4 mb-2">Conectando con tu banco…</h1>
   <p class="small text-body-secondary mb-4">Se abrió la ventana segura de Fintoc. Ahí te identificas con tu banco; FinFlow no ve tu clave.</p>
+  <!-- Formulario que recibe el resultado de Fintoc (lo envía fintoc.js) -->
   <form method="post" action="{% url 'fintoc_listo' %}" id="fintoc-listo" data-widget="{{ widget_token }}" data-llave="{{ llave_publica }}">
     {% csrf_token %}<input type="hidden" name="exchange_token" value="">
     <button class="btn btn-outline-secondary btn-sm">Cancelar y volver</button>
@@ -12,6 +14,7 @@
 </div></div>
 {% endblock %}
 {% block scripts %}
+<!-- Script de Fintoc y el propio que abre su ventana -->
 <script src="https://js.fintoc.com/v1/"></script>
 <script src="{% static 'js/fintoc.js' %}"></script>
 {% endblock %}

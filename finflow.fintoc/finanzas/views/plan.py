@@ -1,4 +1,4 @@
-"""Plan: presupuestos por categoría, metas de ahorro y reglas de clasificación."""
+# Plan: presupuestos por categoría, metas de ahorro y reglas de clasificación.
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -19,16 +19,18 @@ ETIQUETA_META = {'ok': ('badge-negocio', 'En ritmo'), 'justo': ('badge-review', 
 BARRA_META = {'ok': 'bg-success', 'justo': 'bg-warning', 'mal': 'bg-danger'}
 
 
+# Borra un presupuesto, una meta o una regla del usuario (solo con POST; el de otro usuario da 404).
+# El usuario de ejemplo no puede borrar nada.
 class BorrarPropio(LoginRequiredMixin, DeleteView):
-    """Borra un presupuesto, una meta o una regla del usuario (solo con POST; el de otro usuario da 404).
-    El usuario de ejemplo no puede borrar nada."""
 
     http_method_names = ['post']
     success_url = reverse_lazy('plan')
 
+    # Solo los del usuario (el de otro da 404).
     def get_queryset(self):
         return self.model.objects.filter(usuario=self.request.user)
 
+    # El usuario de ejemplo no puede borrar.
     def post(self, request, *args, **kwargs):
         if es_demo(request.user):
             messages.info(request, AVISO_DEMO)
@@ -36,9 +38,9 @@ class BorrarPropio(LoginRequiredMixin, DeleteView):
         return super().post(request, *args, **kwargs)
 
 
+# La pantalla del plan. Si un formulario viene con errores, se vuelve a mostrar con ellos.
 @con_datos
 def plan(request, form_presupuesto=None, form_meta=None, form_regla=None):
-    """La pantalla del plan. Si un formulario viene con errores, se vuelve a mostrar con ellos."""
     sit = sit_de(request)
     d = sit['d']
     metas = []
@@ -54,6 +56,7 @@ def plan(request, form_presupuesto=None, form_meta=None, form_regla=None):
         'ids_presupuesto': {p.categoria: p.id for p in Presupuesto.objects.filter(usuario=request.user)}})
 
 
+# Crea o actualiza el tope de una categoría.
 @require_POST
 @sin_demo
 def guardar_presupuesto(request):
@@ -64,6 +67,7 @@ def guardar_presupuesto(request):
     return redirect('plan')
 
 
+# Crea una meta de ahorro (máximo 20).
 @require_POST
 @sin_demo
 def guardar_meta(request):
@@ -79,6 +83,7 @@ def guardar_meta(request):
     return redirect('plan')
 
 
+# Suma el aporte mensual a lo ahorrado de la meta.
 @require_POST
 @sin_demo
 def aportar_meta(request, meta_id):
@@ -90,6 +95,7 @@ def aportar_meta(request, meta_id):
     return redirect('plan')
 
 
+# Crea o actualiza una regla de clasificación.
 @require_POST
 @sin_demo
 def guardar_regla(request):

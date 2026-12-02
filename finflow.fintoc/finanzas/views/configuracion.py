@@ -1,4 +1,4 @@
-"""Configuración inicial: paso 1 (bienvenida y consentimiento) y paso 2 (agregar cuentas)."""
+# Configuración inicial: paso 1 (bienvenida y consentimiento) y paso 2 (agregar cuentas).
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -24,9 +24,9 @@ GUIAS = {
 }
 
 
+# Paso 1: enfoque del panel, titular de las cartolas y consentimiento.
 @login_required
 def bienvenida(request):
-    """Paso 1: enfoque del panel, titular de las cartolas y consentimiento."""
     if es_demo(request.user):
         return redirect('inicio')
     a, _ = Ajustes.objects.get_or_create(usuario=request.user, defaults={'titular': request.user.nombre})
@@ -43,9 +43,9 @@ def bienvenida(request):
     return render(request, 'finanzas/bienvenida.html', {'form': form})
 
 
+# Paso 2: conectar el banco con Fintoc o subir una cartola (CSV, Excel o PDF, también con clave).
 @login_required
 def agregar_cuenta(request):
-    """Paso 2: conectar el banco con Fintoc o subir una cartola (CSV, Excel o PDF, también con clave)."""
     if es_demo(request.user):
         messages.info(request, AVISO_DEMO)
         return redirect('inicio')

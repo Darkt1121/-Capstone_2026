@@ -1,8 +1,7 @@
-"""Correos que envía FinFlow (por ahora, la confirmación del correo al crear la cuenta).
-
-Se envían con lo que trae Django (django.core.mail). Si el .env no tiene EMAIL_HOST_USER y
-EMAIL_HOST_PASSWORD, el correo no sale: se muestra completo en el registro del servidor (modo prueba).
-"""
+# Correos que envía FinFlow (por ahora, la confirmación del correo al crear la cuenta).
+#
+# Se envían con lo que trae Django (django.core.mail). Si el .env no tiene EMAIL_HOST_USER y
+# EMAIL_HOST_PASSWORD, el correo no sale: se muestra completo en el registro del servidor (modo prueba).
 
 import logging
 
@@ -21,13 +20,13 @@ SAL = 'finflow-confirmar-correo'
 VIGENCIA = 2 * 24 * 60 * 60   # el link vence en 2 días
 
 
+# Código firmado por Django con el id y el correo. Si alguien lo cambia, la firma no calza.
 def token_confirmacion(usuario):
-    """Código firmado por Django con el id y el correo. Si alguien lo cambia, la firma no calza."""
     return signing.dumps({'u': usuario.pk, 'e': usuario.email}, salt=SAL)
 
 
+# Devuelve (id, correo) si el código es válido y no venció; None si no.
 def leer_token(token):
-    """Devuelve (id, correo) si el código es válido y no venció; None si no."""
     try:
         datos = signing.loads(token, salt=SAL, max_age=VIGENCIA)
         return datos['u'], datos['e']
@@ -35,6 +34,7 @@ def leer_token(token):
         return None
 
 
+# Envía un correo; devuelve False si no se pudo.
 def _enviar(asunto, usuario, texto, html):
     try:
         send_mail(asunto, texto, settings.DEFAULT_FROM_EMAIL, [usuario.email], html_message=html)
@@ -44,6 +44,7 @@ def _enviar(asunto, usuario, texto, html):
         return False
 
 
+# Cuerpo HTML del correo con un botón.
 def _html(saludo, parrafo, boton, link, nota):
     return (f'<div style="font-family:Arial,sans-serif;font-size:15px;color:#212529;max-width:520px">'
             f'<p>{escape(saludo)}</p><p>{parrafo}</p>'
@@ -52,9 +53,9 @@ def _html(saludo, parrafo, boton, link, nota):
             f'<p style="color:#6c757d;font-size:13px">{escape(nota)}</p></div>')
 
 
+# Correo con el link para crear una contraseña nueva. Usa el generador de Django: el link vence
+# (PASSWORD_RESET_TIMEOUT) y deja de servir apenas se cambia la contraseña.
 def enviar_recuperacion(request, usuario):
-    """Correo con el link para crear una contraseña nueva. Usa el generador de Django: el link vence
-    (PASSWORD_RESET_TIMEOUT) y deja de servir apenas se cambia la contraseña."""
     link = request.build_absolute_uri(reverse('nueva_clave', args=[urlsafe_base64_encode(force_bytes(usuario.pk)),
                                                                    default_token_generator.make_token(usuario)]))
     nota = 'El link vence en 1 hora y sirve una sola vez. Si no pediste cambiar tu contraseña, ignora este correo: tu contraseña sigue igual.'
@@ -63,8 +64,8 @@ def enviar_recuperacion(request, usuario):
     return _enviar('Crea una contraseña nueva en FinFlow', usuario, texto, html)
 
 
+# Envía el correo con el link para confirmar. Si falla el envío, no rompe el registro.
 def enviar_confirmacion(request, usuario):
-    """Envía el correo con el link para confirmar. Si falla el envío, no rompe el registro."""
     link = request.build_absolute_uri(reverse('confirmar_correo') + '?t=' + token_confirmacion(usuario))
     texto = (f'Hola {usuario.nombre}:\n\n'
              f'Gracias por crear tu cuenta en FinFlow. Para confirmar tu correo, abre este link:\n\n{link}\n\n'

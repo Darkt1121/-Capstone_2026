@@ -1,4 +1,4 @@
-"""Lista de movimientos (con filtros y búsqueda) y detalle de un movimiento."""
+# Lista de movimientos (con filtros y búsqueda) y detalle de un movimiento.
 
 import re
 from datetime import date
@@ -21,6 +21,7 @@ DIAS_SEM = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 FILTROS = ('todos', 'negocio', 'personal', 'revisar', 'internas')
 
 
+# Movimientos que pasan el filtro, la búsqueda y la cuenta elegida (más nuevos primero).
 def _visibles(d, filtro, q, cuenta):
     q = q.strip().upper()
     digitos = re.sub(r'\D', '', q)
@@ -43,6 +44,7 @@ def _visibles(d, filtro, q, cuenta):
     return list(reversed(out))
 
 
+# Letra del círculo de cada fila (⇄ para traspasos).
 def _inicial(t):
     if t['internal'] or t.get('dup'):
         return '⇄'
@@ -50,8 +52,8 @@ def _inicial(t):
     return ch if re.match(r'[A-ZÁÉÍÓÚÑ0-9]', ch) else '•'
 
 
+# Cuántos movimientos hay en cada filtro.
 def _contar(txs):
-    """Cuántos movimientos hay en cada filtro."""
     conteo = dict.fromkeys(FILTROS, 0)
     for t in txs:
         conteo['todos'] += 1
@@ -63,8 +65,8 @@ def _contar(txs):
     return conteo
 
 
+# Entradas, salidas y traspasos internos de la lista, más el neto de cada día (sin repetidos).
 def _totales(lista):
-    """Entradas, salidas y traspasos internos de la lista, más el neto de cada día (sin repetidos)."""
     entradas = salidas = internas = 0
     neto_dia = {}
     for t in lista:
@@ -81,8 +83,8 @@ def _totales(lista):
     return entradas, salidas, internas, neto_dia
 
 
+# Agrupa los primeros 160 movimientos por fecha.
 def _por_dia(lista, neto_dia, boletas):
-    """Agrupa los primeros 160 movimientos por fecha."""
     dias, actual = [], None
     for t in lista[:160]:
         if t['date'] != actual:
@@ -92,6 +94,7 @@ def _por_dia(lista, neto_dia, boletas):
     return dias
 
 
+# Lista de movimientos con filtros, búsqueda y totales.
 @con_datos
 def movimientos(request):
     sit = sit_de(request)
@@ -114,6 +117,7 @@ def movimientos(request):
     })
 
 
+# El movimiento con ese id, o 404.
 def _buscar_tx(sit, tx_id):
     t = next((x for x in sit['d']['txs'] if x['id'] == tx_id), None)
     if not t:
@@ -121,9 +125,9 @@ def _buscar_tx(sit, tx_id):
     return t
 
 
+# Detalle de un movimiento: glosa original, ámbito, categoría, traspaso propio, repetidos y boleta.
 @con_datos
 def movimiento(request, tx_id):
-    """Detalle de un movimiento: glosa original, ámbito, categoría, traspaso propio, repetidos y boleta."""
     sit = sit_de(request)
     t = _buscar_tx(sit, tx_id)
     siguiente = request.POST.get('next') or request.GET.get('next') or ''
@@ -147,6 +151,7 @@ def movimiento(request, tx_id):
         'next': siguiente})
 
 
+# Decide qué hacer con un posible movimiento repetido.
 @require_POST
 @sin_demo
 def repetido(request, tx_id):

@@ -1,4 +1,4 @@
-"""Panel de inicio: saldo, gastos por categoría, simulador, próximos cobros, presupuestos, metas y bolsillo SII."""
+# Panel de inicio: saldo, gastos por categoría, simulador, próximos cobros, presupuestos, metas y bolsillo SII.
 
 from datetime import date
 
@@ -16,16 +16,18 @@ from .proyeccion import simulador
 PERIODOS = {30: 'últimos 30 días', 90: 'últimos 90 días', 180: 'últimos 6 meses'}
 
 
+# Salud financiera con las medidas del anillo del puntaje.
 def con_anillo(h):
-    """Salud financiera con las medidas del anillo del puntaje."""
     c = 2 * 3.141592653589793 * 26
     return {**h, 'anillo': {'c': f'{c:.2f}', 'off': f"{c * (1 - h['score'] / 100):.2f}"}}
 
 
+# Primer nombre del usuario, para el saludo.
 def nombre_de(sit, usuario):
     return (sit['estado']['holder'] or usuario.nombre or '').split(' ')[0] or 'hola'
 
 
+# Cobros fijos de los próximos 7 días, con "Hoy", "Mañana" o "En N días".
 def proximos_cobros(request, d):
     hoy = date.today().isoformat()
     desde = d['today'] if es_demo(request.user) or d['today'] > hoy else hoy
@@ -33,16 +35,16 @@ def proximos_cobros(request, d):
     return [{**c, 'cuando': cuando(c['inDays'])} for c in proximos_cargos(d['proj']['recurring'], desde, 7)]
 
 
+# Barra apilada del mes: ingresos y gastos de negocio y personales.
 def _barras_resumen(d):
-    """Barra apilada del mes: ingresos y gastos de negocio y personales."""
     m = d['month']
     tot = m['ingreso_negocio'] + m['gasto_operacional'] + m['ingreso_personal'] + m['gasto_personal'] or 1
     return [(f"{v / tot * 100:.1f}", c) for v, c in [(m['ingreso_negocio'], ''), (m['gasto_operacional'], 'bg-primary bg-opacity-50'),
                                                       (m['ingreso_personal'], 'bar-personal-soft'), (m['gasto_personal'], 'bar-personal')]]
 
 
+# Lente "negocio": neto, margen, evolución de 4 meses y últimos movimientos con o sin boleta.
 def _datos_negocio(request, sit, desde, hasta, total_gasto):
-    """Lente "negocio": neto, margen, evolución de 4 meses y últimos movimientos con o sin boleta."""
     d = sit['d']
     ym = clave_mes(d['today'])
     meses = [mes_anterior(mes_anterior(mes_anterior(ym))), mes_anterior(mes_anterior(ym)), mes_anterior(ym), ym]
@@ -61,6 +63,7 @@ def _datos_negocio(request, sit, desde, hasta, total_gasto):
     }
 
 
+# Panel de inicio. Lo que muestra depende del modo y del lente elegido.
 @con_datos
 def inicio(request):
     sim = simulacion(request)
@@ -102,9 +105,9 @@ def inicio(request):
     return render(request, 'finanzas/inicio.html', ctx)
 
 
+# Bolsillo SII: "Pago directo F29" o "Empresa retuvo" (se recuerda en la sesión).
 @require_POST
 @login_required
 def sii_retencion(request):
-    """Bolsillo SII: "Pago directo F29" o "Empresa retuvo" (se recuerda en la sesión)."""
     request.session['sii_retenido'] = request.POST.get('retenido') == '1'
     return volver(request)

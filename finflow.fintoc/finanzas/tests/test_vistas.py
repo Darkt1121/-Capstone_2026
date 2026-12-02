@@ -1,5 +1,5 @@
-"""Pantallas: cada página abre, cada usuario ve solo lo suyo, subir una cartola funciona, las correcciones se
-guardan y el usuario de ejemplo solo puede mirar."""
+# Pantallas: cada página abre, cada usuario ve solo lo suyo, subir una cartola funciona, las correcciones se
+# guardan y el usuario de ejemplo solo puede mirar.
 
 import tempfile
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""situacion() lee los datos del usuario desde la base de datos, y guardar_nuevos() guarda los avisos."""
+# situacion() lee los datos del usuario desde la base de datos, y guardar_nuevos() guarda los avisos.
 
 from datetime import date
 from pathlib import Path

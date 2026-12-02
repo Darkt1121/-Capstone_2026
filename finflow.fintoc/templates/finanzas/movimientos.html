@@ -2,11 +2,13 @@
 {% load finflow %}
 {% block titulo %}Movimientos · FinFlow{% endblock %}
 {% block contenido %}
+<!-- Encabezado con botón para importar cartola -->
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 border-bottom pb-3 mb-4">
   <div><h1 class="h2 fw-bold mb-1">Movimientos</h1><p class="small text-body-secondary mb-0">Toca cualquier fila para ver la glosa bancaria, ajustar su categoría o adjuntar boleta.</p></div>
   <a class="btn btn-outline-primary btn-sm touch-btn" href="{% url 'agregar_cuenta' %}">+ Importar cartola</a>
 </div>
 
+<!-- Aviso de movimientos por revisar -->
 {% if conteo.revisar > 0 and filtro == 'todos' and not q %}
 <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 small">
   <span>Tienes <strong>{{ conteo.revisar }} {% if conteo.revisar == 1 %}movimiento{% else %}movimientos{% endif %}</strong> sin regla clara que conviene confirmar.</span>
@@ -14,6 +16,7 @@
 </div>
 {% endif %}
 
+<!-- Buscador y filtro por cuenta -->
 <form method="get" class="row g-2 mb-3">
   <input type="hidden" name="f" value="{{ filtro }}">
   <div class="col-md"><input class="form-control" name="q" type="search" placeholder="Buscar por comercio, categoría, glosa o monto…" aria-label="Buscar movimiento" value="{{ q }}"></div>
@@ -21,9 +24,11 @@
   <div class="col-md-auto"><button class="btn btn-outline-secondary w-100" type="submit">Buscar</button></div>
 </form>
 
+<!-- Filtros: todos, negocio, personal, por revisar, entre cuentas -->
 <div class="d-flex gap-2 overflow-auto pb-2 mb-3" role="group" aria-label="Filtrar movimientos">{% for f, texto, n in filtros %}<a class="btn btn-sm text-nowrap touch-btn {% if filtro == f %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% con_parametros f=f %}" aria-pressed="{% if filtro == f %}true{% else %}false{% endif %}">{{ texto }} <span class="badge {% if filtro == f %}bg-dark bg-opacity-25 text-reset{% else %}badge-internal{% endif %} num ms-1">{{ n }}</span></a>{% endfor %}</div>
 
 {% if lista %}
+<!-- Resumen de la lista: cantidad, entradas, salidas y balance -->
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-1 mb-2">
   <div class="d-inline-flex align-items-center gap-2 small text-body-secondary">
     <span><strong class="num text-body">{{ lista|length }}</strong> {% if lista|length == 1 %}movimiento{% else %}movimientos{% endif %}</span>
@@ -36,10 +41,13 @@
     <span class="text-body-secondary">Balance <strong class="num {% if neto >= 0 %}text-primary-emphasis{% else %}text-danger{% endif %}">{{ neto|con_signo }}</strong></span>
   </div>{% endif %}
 </div>
+<!-- Lista de movimientos agrupados por día -->
 <div class="card tx-ledger overflow-hidden">
   {% for dia in dias %}
+  <!-- Encabezado del día con su neto -->
   <div class="tx-date-bar"><span>{{ dia.dia }} · {{ dia.fecha|fecha_corta }}</span>{% if filtro != 'internas' and dia.neto is not None %}<span class="num fw-medium">{% if dia.neto == 0 %}$0{% else %}{{ dia.neto|con_signo }}{% endif %}</span>{% endif %}</div>
   {% for t in dia.filas %}
+  <!-- Fila de un movimiento (lleva a su detalle) -->
   <a class="tx-row text-reset text-decoration-none {% if t.internal or t.dup %}is-internal{% endif %}" href="{% url 'movimiento' t.id %}?next={{ request.get_full_path|urlencode }}">
     <span class="tx-avatar {% if not t.internal and not t.dup %}{% if t.scope == 'negocio' %}tx-avatar-negocio{% else %}tx-avatar-personal{% endif %}{% endif %}" aria-hidden="true">{{ t.inicial }}</span>
     <span class="tx-main">
@@ -52,9 +60,11 @@
   </a>
   {% endfor %}
   {% endfor %}
+  <!-- Aviso si hay más de 160 movimientos -->
   {% if lista|length > 160 %}<div class="card-footer small text-body-secondary text-center">Mostrando los 160 movimientos más recientes de <span class="num">{{ lista|length }}</span>. Usa el buscador para filtrar más atrás.</div>{% endif %}
 </div>
 {% else %}
+<!-- Mensaje cuando no hay resultados -->
 <div class="card p-5 text-center">
   <p class="text-body-secondary mb-2">No encontramos movimientos con este filtro.</p>
   {% if hay_filtro %}<div><a class="btn btn-outline-secondary btn-sm" href="{% url 'movimientos' %}">Mostrar todos los movimientos</a></div>{% endif %}

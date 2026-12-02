@@ -1,5 +1,5 @@
-"""Asistente en las pantallas del panel: el botón aparece si hay llave de Groq, y el panel al costado si el
-usuario lo dejó abierto."""
+# Asistente en las pantallas del panel: el botón aparece si hay llave de Groq, y el panel al costado si el
+# usuario lo dejó abierto.
 
 from django.conf import settings
 from django.urls import Resolver404, resolve
@@ -11,6 +11,7 @@ PANTALLAS = {'inicio': 'inicio', 'movimientos': 'movimientos', 'movimiento': 'mo
              'plan': 'plan', 'reporte': 'reporte', 'calendario': 'calendario', 'perfil': 'perfil', 'notificaciones': 'inicio'}
 
 
+# Datos del panel del asistente para todas las pantallas (si hay llave de Groq).
 def asistente(request):
     from .views import PANEL, datos_panel
 

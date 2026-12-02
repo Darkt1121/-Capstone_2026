@@ -1,4 +1,4 @@
-"""Pagos fijos (con cambio de precio) y proyección del saldo a 4 semanas."""
+# Pagos fijos (con cambio de precio) y proyección del saldo a 4 semanas.
 
 import math
 
@@ -8,16 +8,18 @@ from .util import sumar_dias, dias_entre, redondear_js, clave_mes, mulberry32
 NAN = float('nan')
 
 
+# División que devuelve NaN al dividir por cero (como JavaScript).
 def _dividir(a, b):
     return a / b if b else NAN   # en JavaScript, 0/0 da NaN y cualquier comparación con NaN es falsa
 
 
+# Desviación estándar.
 def _desviacion(valores, media):
     return math.sqrt(sum((v - media) ** 2 for v in valores) / len(valores))
 
 
+# Movimientos que se repiten cada mes (≥3 meses, monto parecido, día parecido).
 def pagos_recurrentes(txs):
-    """Movimientos que se repiten cada mes (≥3 meses, monto parecido, día parecido)."""
     groups = {}
     all_months = len({clave_mes(t['date']) for t in txs})
     for t in txs:
@@ -52,12 +54,14 @@ def pagos_recurrentes(txs):
     return out
 
 
+# Valor en la posición q (0 a 1) de una lista ordenada.
 def cuantil(ordenados, q):
     pos = (len(ordenados) - 1) * q
     lo, hi = math.floor(pos), math.ceil(pos)
     return redondear_js(ordenados[lo] + (ordenados[hi] - ordenados[lo]) * (pos - lo))
 
 
+# La semana con más riesgo de quedar bajo el mínimo.
 def peor_semana(points):
     peor = points[0]
     for p in points:
@@ -66,6 +70,7 @@ def peor_semana(points):
     return peor
 
 
+# Alerta si en la peor semana el saldo probable queda bajo el mínimo o hay riesgo en 3 de 20 escenarios.
 def alerta(enough, peor, minimum, daily_personal):
     if not (enough and (peor['p50'] < minimum or peor['belowOf20'] >= 3)):
         return None
@@ -73,9 +78,9 @@ def alerta(enough, peor, minimum, daily_personal):
             'belowOf20': max(1, peor['belowOf20']), 'daysCovered': max(0, math.floor(peor['p50'] / daily_personal))}
 
 
+# Proyección a 4 semanas: saldo de hoy + movimientos fijos en su fecha + el resto proyectado por semana.
+# Para el rango se repite el cálculo 200 veces con la variación real de la historia.
 def proyectar(txs, start_balance, today, minimum, seed=None):
-    """Proyección a 4 semanas: saldo de hoy + movimientos fijos en su fecha + el resto proyectado por semana.
-    Para el rango se repite el cálculo 200 veces con la variación real de la historia."""
     weeks = 4
     hist = [t for t in txs if not t['internal'] and t['date'] <= today]
     first = hist[0]['date'] if hist else today

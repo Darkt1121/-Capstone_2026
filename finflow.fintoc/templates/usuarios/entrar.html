@@ -1,14 +1,19 @@
 {% extends 'usuarios/marco.html' %}
+<!-- Título y subtítulo de la tarjeta -->
 {% block titulo_card %}Entra a tu cuenta{% endblock %}
 {% block sub %}Accede a tus cuentas, reglas y proyecciones guardadas.{% endblock %}
 {% block formulario %}
+<!-- Formulario de inicio de sesión -->
 <form method="post" novalidate>
   {% csrf_token %}
   {% include 'usuarios/campo.html' with campo=form.email %}
+  <!-- Campo contraseña con el enlace "¿Olvidaste tu contraseña?" -->
   <div class="mb-3"><label class="form-label small" for="{{ form.clave.id_for_label }}">{{ form.clave.label }}</label>{{ form.clave }}
     <div class="text-end mt-1"><a href="{% url 'olvide_clave' %}" class="small">¿Olvidaste tu contraseña?</a></div></div>
   {% include 'usuarios/errores.html' %}
+  <!-- Botón entrar -->
   <button class="btn btn-primary w-100 py-2" type="submit">Entrar</button>
 </form>
+<!-- Enlace para crear una cuenta -->
 <p class="small text-center mt-3 pt-2 border-top mb-0">¿No tienes cuenta? <a href="{% url 'perfil_de_uso' %}">Créala gratis</a></p>
 {% endblock %}

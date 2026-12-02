@@ -1,4 +1,4 @@
-"""Boletas adjuntas a un movimiento: subir, ver (solo su dueño) y quitar."""
+# Boletas adjuntas a un movimiento: subir, ver (solo su dueño) y quitar.
 
 import re
 
@@ -16,8 +16,8 @@ from ..navegacion import sin_demo
 MAX_BOLETAS = 300
 
 
+# El tipo se decide por los primeros bytes del archivo, no por su nombre.
 def _tipo_de_archivo(b):
-    """El tipo se decide por los primeros bytes del archivo, no por su nombre."""
     if b[:5] == b'%PDF-':
         return 'application/pdf'
     if b[:3] == b'\xff\xd8\xff':
@@ -27,6 +27,7 @@ def _tipo_de_archivo(b):
     return None
 
 
+# Adjunta una boleta (PDF, JPG o PNG) a un movimiento.
 @require_POST
 @sin_demo
 def subir_boleta(request, tx_id):
@@ -51,6 +52,7 @@ def subir_boleta(request, tx_id):
     return redirect('movimiento', tx_id=tx_id)
 
 
+# Muestra la boleta, solo a su dueño.
 @login_required
 def ver_boleta(request, boleta_id):
     b = get_object_or_404(Boleta, usuario=request.user, id=boleta_id)
@@ -61,6 +63,7 @@ def ver_boleta(request, boleta_id):
     return r
 
 
+# Borra la boleta y su archivo.
 @require_POST
 @sin_demo
 def quitar_boleta(request, boleta_id):

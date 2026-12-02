@@ -1,8 +1,11 @@
 {% extends 'usuarios/marco.html' %}
+<!-- Título y subtítulo de la tarjeta -->
 {% block titulo_card %}Crea tu contraseña nueva{% endblock %}
 {% block sub %}Usa al menos 8 caracteres. Al guardar se cerrarán sesiones en otros dispositivos.{% endblock %}
 {% block formulario %}
+<!-- Aviso si el enlace ya venció -->
 {% if not valido %}<div class="alert alert-warning small">Este link ya no sirve. Pide uno nuevo desde <a href="{% url 'olvide_clave' %}">"¿Olvidaste tu contraseña?"</a>.</div>{% endif %}
+<!-- Formulario de la contraseña nueva -->
 <form method="post" novalidate>
   {% csrf_token %}
   {% include 'usuarios/campo.html' with campo=form.clave %}

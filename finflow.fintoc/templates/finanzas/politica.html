@@ -1,17 +1,20 @@
 {% extends 'base.html' %}
 {% block titulo %}Política de privacidad · FinFlow{% endblock %}
 {% block cuerpo %}
+<!-- Barra superior con botón volver -->
 <div class="glass-bar border-bottom sticky-top">
   <div class="container d-flex align-items-center justify-content-between py-2" style="max-width:800px">
     <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 touch-btn" href="{% if user.is_authenticated %}{% url 'perfil' %}{% else %}{% url 'portada' %}{% endif %}">← Volver</a>
     <span class="small text-body-secondary fw-medium">Privacidad y protección de datos</span>
   </div>
 </div>
+<!-- Documento de la política de privacidad -->
 <div class="container py-4 py-md-5" style="max-width:800px">
   <div class="card p-4 p-md-5">
     <span class="eyebrow-pill mb-3 align-self-start">Documento legal</span>
     <h1 class="h2 fw-bold mb-2">Política de privacidad</h1>
     <p class="text-body-secondary small mb-4 pb-3 border-bottom">Versión <span class="num fw-semibold">{{ version }}</span>. Rige el tratamiento de tus datos según la ley chilena de protección de datos personales (ley N° 19.628, modificada por la ley N° 21.719).</p>
+    <!-- Texto legal por secciones -->
     <div class="legal-prose">
         <h2 class="h5 mt-2">Quiénes somos</h2>
         <p>FinFlow es un proyecto de título de Ingeniería en Informática de Duoc UC, sede San Joaquín. Los responsables de tus datos son sus integrantes: Johan Huamanchumo, Kevin Sanchez y Camilo Ponce.{% if contacto %} Para consultas o para ejercer tus derechos, escribe a {{ contacto }}.{% endif %}</p>

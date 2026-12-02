@@ -1,4 +1,4 @@
-"""Piezas que usan todos los lectores: errores, montos y fechas."""
+# Piezas que usan todos los lectores: errores, montos y fechas.
 
 import re
 from datetime import date
@@ -8,17 +8,19 @@ from finanzas.servicios.util import redondear_js
 A = re.A
 
 
+# El archivo no se pudo leer. El mensaje se le muestra al usuario.
 class ErrorCartola(Exception):
-    """El archivo no se pudo leer. El mensaje se le muestra al usuario."""
 
+    # Guarda el código del error para mostrar el mensaje adecuado.
     def __init__(self, mensaje, code=None):
         super().__init__(mensaje)
         self.code = code
 
 
+# El PDF tiene clave: hay que pedirla, o volver a pedirla si la que se dio no lo abre.
 class PideClave(ErrorCartola):
-    """El PDF tiene clave: hay que pedirla, o volver a pedirla si la que se dio no lo abre."""
 
+    # El mensaje cambia si ya se había escrito una clave (y estaba mala).
     def __init__(self, clave_dada):
         super().__init__('Esa clave no abre el archivo. Inténtalo de nuevo.' if clave_dada else '')
         self.clave_dada = bool(clave_dada)
@@ -27,8 +29,8 @@ class PideClave(ErrorCartola):
 _NUMERO = re.compile(r'[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?', A)
 
 
+# Como Number() de JavaScript para lo que puede venir en una cartola; None si no es un número.
 def _numero(s):
-    """Como Number() de JavaScript para lo que puede venir en una cartola; None si no es un número."""
     if _NUMERO.fullmatch(s):
         return float(s)
     if re.fullmatch(r'0[xX][0-9a-fA-F]+', s):
@@ -36,6 +38,7 @@ def _numero(s):
     return None
 
 
+# Monto escrito como en Chile ("$1.234.567", "-5.000", "1234,5") -> número.
 def leer_monto(text):
     s = re.sub(r'\s', '', str(text or '').replace('$', ''))
     if not s:
@@ -50,6 +53,7 @@ def leer_monto(text):
     return redondear_js(n)
 
 
+# Arma la fecha ISO; si no existe (31 de febrero), avisa con el texto original.
 def _fecha(anio, mes, dia, text):
     try:
         return date(int(anio), int(mes), int(dia)).isoformat()
@@ -57,6 +61,7 @@ def _fecha(anio, mes, dia, text):
         raise ErrorCartola(f'Fecha no reconocida: "{text}"')
 
 
+# Fecha en "dd/mm/aaaa", "dd-mm-aaaa" o "aaaa-mm-dd" -> "aaaa-mm-dd".
 def leer_fecha(text):
     s = str(text or '').strip()
     m = re.fullmatch(r'(\d{1,2})[/-](\d{1,2})[/-](\d{4})', s, A)

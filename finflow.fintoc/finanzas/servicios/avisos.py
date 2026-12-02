@@ -1,9 +1,8 @@
-"""Notificaciones: los avisos de ahora y el historial del usuario.
-
-calcular() arma los avisos que corresponden con los datos de hoy; cada uno tiene una "clave" para no
-repetirlo. guardar_nuevos() los compara con el historial y guarda solo los que el usuario no ha visto
-ni borrado.
-"""
+# Notificaciones: los avisos de ahora y el historial del usuario.
+#
+# calcular() arma los avisos que corresponden con los datos de hoy; cada uno tiene una "clave" para no
+# repetirlo. guardar_nuevos() los compara con el historial y guarda solo los que el usuario no ha visto
+# ni borrado.
 
 from .plan import estado_presupuestos, proximos_cargos
 from .util import dias_entre, formato_pesos, clave_mes, nombre_mes, fecha_corta, tipo_titulo
@@ -21,9 +20,9 @@ ACCIONES = {
 MAXIMO = 300   # se guardan las 300 más recientes
 
 
+# Avisos de ahora. "d" son los datos de situacion.derivar(); "usuario" puede ser None;
+# "ejemplo" indica que se están mirando los datos de ejemplo; "hoy_real" es la fecha de hoy ('AAAA-MM-DD').
 def calcular(d, usuario, ejemplo, presupuestos, hoy_real):
-    """Avisos de ahora. "d" son los datos de situacion.derivar(); "usuario" puede ser None;
-    "ejemplo" indica que se están mirando los datos de ejemplo; "hoy_real" es la fecha de hoy ('AAAA-MM-DD')."""
     if not d:
         return []
     out = []
@@ -68,14 +67,14 @@ def calcular(d, usuario, ejemplo, presupuestos, hoy_real):
     return out
 
 
+# Acción del botón de un aviso (por su tipo). Si el tipo no se conoce, lleva al inicio.
 def accion(clave):
-    """Acción del botón de un aviso (por su tipo). Si el tipo no se conoce, lleva al inicio."""
     return ACCIONES.get(clave.split(':')[0], ('tab', 'inicio', 'Ver'))
 
 
+# Guarda los avisos que el usuario no ha visto ni borrado (las borradas quedan marcadas y no vuelven)
+# y deja solo las 300 más recientes. Devuelve las notificaciones creadas.
 def guardar_nuevos(usuario, avisos):
-    """Guarda los avisos que el usuario no ha visto ni borrado (las borradas quedan marcadas y no vuelven)
-    y deja solo las 300 más recientes. Devuelve las notificaciones creadas."""
     from finanzas.models import Notificacion
 
     conocidas = set(usuario.notificaciones.values_list('clave', flat=True))

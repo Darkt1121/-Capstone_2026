@@ -1,4 +1,4 @@
-"""Perfil: datos de la cuenta, cuentas bancarias, exportar movimientos y consentimiento."""
+# Perfil: datos de la cuenta, cuentas bancarias, exportar movimientos y consentimiento.
 
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -12,6 +12,7 @@ from ..servicios.importar import MAX_CUENTAS
 from ..servicios.plan import a_csv
 
 
+# Perfil: cuenta, cuentas bancarias, exportar y borrar datos.
 @con_datos
 def perfil(request):
     sit = sit_de(request)
@@ -24,6 +25,7 @@ def perfil(request):
         'fecha_consentimiento': timezone.localtime(a.consentimiento_fecha).strftime('%d/%m/%Y') if a and a.consentimiento_fecha else None})
 
 
+# Quita una cuenta bancaria con sus movimientos y boletas.
 @require_POST
 @sin_demo
 def quitar_cuenta(request, clave):

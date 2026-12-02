@@ -1,5 +1,5 @@
-"""Pantallas de FinFlow. Cada archivo agrupa las vistas de una sección; los cambios se hacen con formularios
-(POST + redirect) y los filtros van en la dirección (GET). urls.py las usa como views.<nombre>."""
+# Pantallas de FinFlow. Cada archivo agrupa las vistas de una sección; los cambios se hacen con formularios
+# (POST + redirect) y los filtros van en la dirección (GET). urls.py las usa como views.<nombre>.
 
 from .boletas import quitar_boleta, subir_boleta, ver_boleta
 from .configuracion import agregar_cuenta, bienvenida

@@ -1,7 +1,6 @@
-"""Asistente de FinFlow (con Groq): el resumen de los números que recibe la IA y las acciones que se pueden
-aplicar con un botón (mínimo, presupuesto, meta o simulación). Todas las funciones reciben "sit", lo que
-entrega finanzas.servicios.situacion.situacion().
-"""
+# Asistente de FinFlow (con Groq): el resumen de los números que recibe la IA y las acciones que se pueden
+# aplicar con un botón (mínimo, presupuesto, meta o simulación). Todas las funciones reciben "sit", lo que
+# entrega finanzas.servicios.situacion.situacion().
 
 import re
 
@@ -12,12 +11,13 @@ from finanzas.servicios.util import sumar_dias, capitalizar, formato_pesos, redo
 A, I = re.A, re.I
 
 
+# Lo que recibe la IA: solo totales ya calculados, adaptados al modo activo y sin nombres ni RUT.
 def resumen_para_ia(sit, pestana='inicio'):
-    """Lo que recibe la IA: solo totales ya calculados, adaptados al modo activo y sin nombres ni RUT."""
     d, e, modo = sit['d'], sit['estado'], sit['modo']
     p = d['proj']
     tag_of = {clave_contraparte(t['description']): t['tag'] for t in d['txs'] if t.get('tag')}
 
+    # Resumen de un mes para el asistente.
     def mes(ym):
         s = resumen_mes(d['txs'], ym)
         return {'mes': nombre_mes(ym), 'ingresos_negocio': s['ingreso_negocio'], 'gastos_negocio': s['gasto_operacional'],
@@ -70,8 +70,8 @@ def resumen_para_ia(sit, pestana='inicio'):
     }
 
 
+# Monto en pesos que viene en el texto: "$250.000", "250 mil", "1,5 millones".
 def extraer_monto_clp(texto):
-    """Monto en pesos que viene en el texto: "$250.000", "250 mil", "1,5 millones"."""
     s = str(texto or '').strip()
     m = re.search(r'(\d+(?:[.,]\d+)?)\s*millon(?:es)?', s, I | A)
     if m:
@@ -83,14 +83,14 @@ def extraer_monto_clp(texto):
     return int(m.group(1)) if m else 0
 
 
+# La categoría más larga que aparece en la pregunta (sin contar "otros").
 def _categoria_mencionada(q, categorias):
-    """La categoría más larga que aparece en la pregunta (sin contar "otros")."""
     vistas = [c for c in dict.fromkeys(categorias) if c and c != 'otros' and normalizar(c) in q]
     return sorted(vistas, key=lambda c: -len(c))[0] if vistas else None
 
 
+# Si la pregunta pide un cambio (mínimo, presupuesto, meta o simulación), la acción que se puede aplicar.
 def detectar_propuesta_accion(pregunta, sit):
-    """Si la pregunta pide un cambio (mínimo, presupuesto, meta o simulación), la acción que se puede aplicar."""
     d = sit['d']
     if not d:
         return None

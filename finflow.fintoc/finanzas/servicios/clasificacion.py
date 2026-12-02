@@ -1,4 +1,4 @@
-"""Clasificación: reglas fijas, reglas del usuario, comercio y categorías."""
+# Clasificación: reglas fijas, reglas del usuario, comercio y categorías.
 
 import re
 
@@ -26,8 +26,8 @@ REGLAS_BASE = [
 EMPRESA = re.compile(r'\b(SPA|LTDA|LIMITADA|EIRL|S\.?A\.?)\b', A)
 
 
+# Clave de contraparte para las reglas personales: glosa sin números ni prefijos.
 def clave_contraparte(description):
-    """Clave de contraparte para las reglas personales: glosa sin números ni prefijos."""
     s = re.sub(r'^(PAGO EN|PAGO|COMPRA|PAC|TRANSF(ERENCIA)?( RECIBIDA| ENVIADA)? (DE|A)|COBRO)\s+', '',
                normalizar(description), count=1)
     s = re.sub(r'\d+', '', s, flags=A)
@@ -51,6 +51,7 @@ COMERCIOS = [(re.compile(r, A), nombre) for r, nombre in [
 ]]
 
 
+# Nombre del comercio y su clave según la glosa del banco.
 def datos_comercio(description):
     g = normalizar(description)
     for rx, nombre in COMERCIOS:
@@ -72,11 +73,12 @@ def datos_comercio(description):
     return {'name': tipo_titulo(words), 'key': words if words in g else clave_contraparte(description)}
 
 
+# Clave de la contraparte para las marcas que el usuario aplica "a todos": 3 primeras palabras del nombre.
 def clave_persona(description):
-    """Clave de la contraparte para las marcas que el usuario aplica "a todos": 3 primeras palabras del nombre."""
     return ' '.join(normalizar(datos_comercio(description)['name']).split(' ')[:3])
 
 
+# Decide ámbito (negocio/personal) y categoría de un movimiento.
 def clasificar(tx, user_rules, custom_rules):
     desc = tx['description']
     key = clave_contraparte(desc)
@@ -108,6 +110,7 @@ def clasificar(tx, user_rules, custom_rules):
     return {'scope': 'personal', 'tag': None, 'reason': 'sin coincidencias: revísalo', 'source': 'rule', 'review': True}
 
 
+# Tipo contable según el ámbito y si entra o sale plata.
 def categoria_de(scope, amount):
     if scope == 'negocio':
         return 'ingreso_negocio' if amount >= 0 else 'gasto_operacional'

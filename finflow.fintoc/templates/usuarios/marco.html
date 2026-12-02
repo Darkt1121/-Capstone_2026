@@ -1,6 +1,9 @@
 {% extends 'acceso.html' %}
+<!-- Marco de las pantallas de cuenta (entrar, registro, claves) -->
 {% block panel %}
+<!-- Botón para volver a la portada -->
 <a class="btn btn-outline-secondary btn-sm touch-btn mb-3" href="{% url 'portada' %}">← Volver al inicio</a>
+<!-- Tarjeta con logo, título, subtítulo y formulario -->
 <div class="card card-spotlight"><div class="card-body p-4 p-sm-5">
   <div class="mb-4">{% include 'marca.html' %}</div>
   <h1 class="h3 fw-bold mb-1">{% block titulo_card %}{% endblock %}</h1>

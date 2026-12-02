@@ -1,5 +1,5 @@
-"""Asistente (Groq, panel al costado de cada pantalla) y conexión con el banco por Fintoc. Las llaves de
-Fintoc y de Groq y el link_token del banco nunca salen del servidor."""
+# Asistente (Groq, panel al costado de cada pantalla) y conexión con el banco por Fintoc. Las llaves de
+# Fintoc y de Groq y el link_token del banco nunca salen del servidor.
 
 import re
 from datetime import date, timedelta
@@ -34,13 +34,14 @@ MAX_MENSAJES = 16
 NO_DISPONIBLE = 'El asistente no está disponible en este momento. Inténtalo de nuevo en un rato.'
 
 
+# Negritas y montos destacados en la respuesta del asistente.
 def _linea_rica(s):
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
     return re.sub(r'([+−-]?\$\d+(?:\.\d{3})*(?:,\d+)?(?:\s*(?:mil|M))?|\b\d+(?:[.,]\d+)?\s*%)', r'<span class="num">\1</span>', s)
 
 
+# Respuesta de la IA en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- ".
 def formato(texto):
-    """Respuesta de la IA en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- "."""
     html, en_lista = '', False
     for ln in (l.strip() for l in re.split(r'\n+', escape(str(texto or '').strip()))):
         if not ln:
@@ -59,8 +60,8 @@ def formato(texto):
     return mark_safe(html + ('</ul>' if en_lista else ''))
 
 
+# Lo que muestra el panel del asistente al costado de cada pantalla.
 def datos_panel(request, sit):
-    """Lo que muestra el panel del asistente al costado de cada pantalla."""
     msgs = request.session.get(HISTORIA, [])
     for i, m in enumerate(msgs):
         if m['rol'] == 'asistente':
@@ -69,14 +70,15 @@ def datos_panel(request, sit):
     return {'msgs': msgs, 'nombre': (sit['estado']['holder'] or request.user.nombre or 'hola').split(' ')[0]}
 
 
+# Abre o cierra el panel del asistente.
 @require_POST
 @login_required
 def panel(request):
-    """Abre o cierra el panel del asistente."""
     request.session[PANEL] = not request.session.get(PANEL, False)
     return volver(request)
 
 
+# Envía una pregunta al asistente y guarda la respuesta.
 @require_POST
 @con_datos
 def preguntar(request):
@@ -104,10 +106,10 @@ def preguntar(request):
     return volver(request)
 
 
+# Aplica la acción que propuso el asistente (mínimo, presupuesto, meta o simulación).
 @require_POST
 @login_required
 def aplicar(request, idx):
-    """Aplica la acción que propuso el asistente (mínimo, presupuesto, meta o simulación)."""
     msgs = request.session.get(HISTORIA, [])
     if not 0 <= idx < len(msgs) or not msgs[idx].get('accion') or msgs[idx]['accion'].get('aplicada'):
         return volver(request)
@@ -135,6 +137,7 @@ def aplicar(request, idx):
     return volver(request)
 
 
+# Borra la conversación.
 @require_POST
 @login_required
 def limpiar(request):
@@ -144,6 +147,7 @@ def limpiar(request):
 
 # ---------- Fintoc ----------
 
+# Si no hay llaves de Fintoc, muestra el error y devuelve True.
 def _sin_fintoc(request):
     if not externos.fintoc_activo():
         messages.error(request, 'El servidor no tiene llaves de Fintoc configuradas (.env).')
@@ -151,11 +155,11 @@ def _sin_fintoc(request):
     return False
 
 
+# 1) Crea el Link Intent y abre la página que muestra el widget de Fintoc (fintoc.js). Solo llegan al
+# navegador el widget_token y la llave pública.
 @require_POST
 @sin_demo
 def fintoc_conectar(request):
-    """1) Crea el Link Intent y abre la página que muestra el widget de Fintoc (fintoc.js). Solo llegan al
-    navegador el widget_token y la llave pública."""
     if _sin_fintoc(request):
         return redirect('agregar_cuenta')
     try:
@@ -166,10 +170,10 @@ def fintoc_conectar(request):
     return render(request, 'integraciones/fintoc.html', {'widget_token': li['widget_token'], 'llave_publica': settings.FINTOC_PUBLIC_KEY})
 
 
+# 2) El widget terminó: se cambia el exchange_token por el link_token (queda en el servidor) y se traen los movimientos.
 @require_POST
 @sin_demo
 def fintoc_listo(request):
-    """2) El widget terminó: se cambia el exchange_token por el link_token (queda en el servidor) y se traen los movimientos."""
     if _sin_fintoc(request):
         return redirect('agregar_cuenta')
     token = str(request.POST.get('exchange_token') or '')
@@ -186,10 +190,10 @@ def fintoc_listo(request):
     return redirect('agregar_cuenta')
 
 
+# 3) Vuelve a traer los movimientos del banco ya conectado.
 @require_POST
 @sin_demo
 def fintoc_actualizar(request):
-    """3) Vuelve a traer los movimientos del banco ya conectado."""
     if _sin_fintoc(request):
         return redirect('perfil')
     try:
@@ -199,17 +203,17 @@ def fintoc_actualizar(request):
     return redirect('perfil')
 
 
+# Desvincula: borra el link_token guardado en el servidor.
 @require_POST
 @sin_demo
 def fintoc_desvincular(request):
-    """Desvincula: borra el link_token guardado en el servidor."""
     ConexionBancaria.objects.filter(usuario=request.user).delete()
     messages.success(request, 'Desconectamos tu banco.')
     return redirect('perfil')
 
 
+# Trae cuentas y movimientos de los últimos 90 días (solo cuentas en pesos) y los guarda.
 def _sincronizar(usuario):
-    """Trae cuentas y movimientos de los últimos 90 días (solo cuentas en pesos) y los guarda."""
     con = ConexionBancaria.objects.filter(usuario=usuario).first()
     if not con:
         raise ValueError('Aún no has conectado tu banco.')

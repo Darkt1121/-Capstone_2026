@@ -1,7 +1,6 @@
-"""Datos de ejemplo: las cartolas ficticias de Valentina Rojas Fuentes (finanzas/fixtures).
-
-Se usan en la portada y en el usuario de ejemplo ("Probar con datos de ejemplo"), que solo sirve para mirar.
-"""
+# Datos de ejemplo: las cartolas ficticias de Valentina Rojas Fuentes (finanzas/fixtures).
+#
+# Se usan en la portada y en el usuario de ejemplo ("Probar con datos de ejemplo"), que solo sirve para mirar.
 
 from datetime import date
 from functools import lru_cache
@@ -21,20 +20,21 @@ PRESUPUESTOS = [('supermercado', 80000), ('herramienta de trabajo', 20000), ('tr
 META = {'nombre': 'Fondo de emergencia', 'monto': 1500000, 'fecha': date(2027, 6, 30), 'aporte': 150000, 'ahorrado': 300000}
 
 
+# Las cuentas de ejemplo, leídas desde los CSV de fixtures.
 def cuentas():
     return [{'id': clave, 'name': nombre, 'bank': banco, 'rows': leer_tabla((FIXTURES / archivo).read_text(encoding='utf-8'))['rows']}
             for clave, nombre, banco, archivo in CUENTAS]
 
 
+# Lo que muestra la portada (calculado una sola vez).
 @lru_cache(maxsize=1)
 def datos_de_ejemplo():
-    """Lo que muestra la portada (calculado una sola vez)."""
     return derivar(cuentas(), TITULAR, {}, [], 400000)
 
 
+# Crea (o deja como nuevo) el usuario de ejemplo con sus cartolas, presupuestos y una meta.
 @transaction.atomic
 def crear():
-    """Crea (o deja como nuevo) el usuario de ejemplo con sus cartolas, presupuestos y una meta."""
     from finanzas.models import Ajustes, Cuenta, MetaAhorro, Movimiento, Presupuesto
     from usuarios.models import Usuario
 
@@ -55,6 +55,7 @@ def crear():
     return u
 
 
+# El usuario de ejemplo (lo crea si no existe).
 def usuario():
     from usuarios.models import Usuario
 

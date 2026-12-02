@@ -1,5 +1,5 @@
-"""Lectores de cartolas: dan lo mismo que la página original con CSV y texto de PDF, y además leen
-Excel (.xlsx) y PDF de verdad en el servidor."""
+# Lectores de cartolas: dan lo mismo que la página original con CSV y texto de PDF, y además leen
+# Excel (.xlsx) y PDF de verdad en el servidor.
 
 import io
 from pathlib import Path
@@ -41,8 +41,8 @@ class IgualQueLaPaginaTest(SimpleTestCase):
         self.revisar(leer_pdf_cartola, list(oraculo()['lectores']['pdf'].items()))
 
 
+# Un PDF mínimo con una línea de texto por elemento (de arriba hacia abajo); las páginas van separadas por None.
 def pdf_simple(lineas):
-    """Un PDF mínimo con una línea de texto por elemento (de arriba hacia abajo); las páginas van separadas por None."""
     paginas, actual = [], []
     for l in lineas + [None]:
         if l is None:

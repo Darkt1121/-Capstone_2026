@@ -1,12 +1,15 @@
-{% load finflow %}{% comment %}Panel del asistente al costado de la pantalla. "chat" viene de integraciones.contexto.asistente.{% endcomment %}
+{% load finflow %}<!-- Panel del asistente al costado de la pantalla. "chat" viene de integraciones.contexto.asistente. -->
 <aside id="chat" class="chat-panel flex-column border-start" aria-label="Pregúntale a FinFlow">
+  <!-- Encabezado del panel: nombre, limpiar y cerrar -->
   <div class="d-flex align-items-center gap-2 px-3 app-top glass-bar border-bottom">
     <span class="chat-logo">{% icono 'bot' %}</span>
     <div class="flex-grow-1 min-w-0"><strong class="small d-block text-truncate lh-sm">Fin · Asistente</strong><span class="faint" style="font-size:0.7rem">{% if modo == 'personal' %}Enfoque Personal{% else %}Enfoque Negocio{% endif %}</span></div>
     {% if chat.msgs %}<form method="post" action="{% url 'limpiar_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-link btn-sm text-body-secondary p-0 ms-1">Limpiar</button></form>{% endif %}
     <form method="post" action="{% url 'panel_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-close btn-sm" aria-label="Cerrar el asistente"></button></form>
   </div>
+  <!-- Conversación -->
   <div class="chat-msgs flex-grow-1 d-flex flex-column gap-3 p-3" aria-live="polite">
+    <!-- Saludo inicial (si aún no hay mensajes) -->
     {% if not chat.msgs %}
     <div class="d-flex gap-2"><span class="chat-logo">{% icono 'bot' %}</span><div class="chat-ia small"><div class="chat-ia-bubble">
       <p class="mb-1">Hola, <strong>{{ chat.nombre }}</strong>. Soy <strong>Fin</strong>.</p>
@@ -14,9 +17,12 @@
     </div></div></div>
     {% endif %}
     {% for m in chat.msgs %}
+      <!-- Mensaje del usuario -->
       {% if m.rol == 'usuario' %}<div class="chat-yo px-3 py-2 small">{{ m.texto }}</div>
+      <!-- Respuesta del asistente -->
       {% else %}<div class="d-flex gap-2"><span class="chat-logo">{% icono 'bot' %}</span><div class="chat-ia small">
         <div class="chat-ia-bubble"><div>{{ m.html }}</div>
+          <!-- Tarjeta de acción que se puede aplicar con un botón -->
           {% if m.accion %}<div class="chat-exec-card mt-2 {% if m.accion.aplicada %}is-done{% endif %}">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-1"><strong class="small">{{ m.accion.titulo }}</strong><span class="badge {% if m.accion.aplicada %}badge-negocio{% else %}badge-personal{% endif %}">{% if m.accion.aplicada %}✓ Aplicado{% else %}1 clic{% endif %}</span></div>
             <div class="small text-body-secondary num mb-2">{{ m.accion.detalle }}</div>
@@ -27,6 +33,7 @@
       </div></div>{% endif %}
     {% endfor %}
   </div>
+  <!-- Formulario para escribir una pregunta -->
   <form method="post" action="{% url 'preguntar' %}" class="p-3 border-top">
     {% csrf_token %}<input type="hidden" name="desde" value="{{ chat_desde }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
     <div class="input-group">

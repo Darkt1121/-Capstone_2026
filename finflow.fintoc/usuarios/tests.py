@@ -1,4 +1,4 @@
-"""Cuentas: registro, entrar, límites de intentos, CSRF, confirmación del correo y contraseña nueva."""
+# Cuentas: registro, entrar, límites de intentos, CSRF, confirmación del correo y contraseña nueva.
 
 import re
 

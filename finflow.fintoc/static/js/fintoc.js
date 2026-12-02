@@ -3,13 +3,17 @@
 (function () {
   var form = document.getElementById('fintoc-listo');
   if (!form) return;
+  // Pone el token en el formulario y lo envía al servidor
   var enviar = function (token) { form.querySelector('[name="exchange_token"]').value = token || ''; form.submit(); };
+  // Si no cargó el script de Fintoc, vuelve sin conectar
   if (!window.Fintoc) { enviar(''); return; }
+  // Crea la ventana de Fintoc con las llaves del formulario
   var widget = window.Fintoc.create({
     publicKey: form.dataset.llave,
     widgetToken: form.dataset.widget,
     onSuccess: function (li) { enviar(li.exchangeToken); },
     onExit: function () { enviar(''); },
   });
+  // La abre
   if (widget && typeof widget.open === 'function') widget.open();
 })();

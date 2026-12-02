@@ -1,4 +1,4 @@
-"""Cartolas en CSV y Excel (por columnas). El Excel se pasa a texto separado por ";" y se lee igual que un CSV."""
+# Cartolas en CSV y Excel (por columnas). El Excel se pasa a texto separado por ";" y se lee igual que un CSV.
 
 import csv
 import io
@@ -19,17 +19,18 @@ COLUMNAS = {
 }
 
 
+# Separa una línea por el separador, respetando lo que va entre comillas.
 def partir_linea(line, delim):
-    """Separa una línea por el separador, respetando lo que va entre comillas."""
     return [x.strip() for x in next(csv.reader([line], delimiter=delim, skipinitialspace=True))]
 
 
+# La celda i de la fila, o None si la fila es más corta.
 def _col(celdas, i):
     return celdas[i] if 0 <= i < len(celdas) else None
 
 
+# Lee una cartola CSV. Devuelve las filas en orden cronológico y si el saldo cuadra.
 def leer_tabla(text):
-    """Lee una cartola CSV. Devuelve las filas en orden cronológico y si el saldo cuadra."""
     lines = [l for l in re.split(r'\r?\n', re.sub('^﻿', '', str(text))) if l.strip()]
     if len(lines) < 2:
         raise ErrorCartola('El archivo no tiene movimientos.')
@@ -62,6 +63,7 @@ def leer_tabla(text):
     return {'rows': rows, 'check': check, 'delimiter': delim}
 
 
+# Valor de una celda de Excel como texto (las fechas como dd/mm/aaaa).
 def _celda(v):
     if v is None:
         return ''
@@ -73,8 +75,8 @@ def _celda(v):
     return '"' + s.replace('"', '""') + '"' if re.search(r'[;"\n]', s) else s
 
 
+# Primera hoja del Excel (.xlsx) como texto separado por ";".
 def excel_a_texto(datos):
-    """Primera hoja del Excel (.xlsx) como texto separado por ";"."""
     from openpyxl import load_workbook
 
     try:

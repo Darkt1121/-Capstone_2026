@@ -1,6 +1,8 @@
-{% load finflow %}{% comment %}Dona y tabla de gastos por categoría.{% endcomment %}
+{% load finflow %}<!-- Dona y tabla de gastos por categoría. -->
 {% if total %}<div class="row align-items-center g-4">
+  <!-- Dona -->
   <div class="col-sm-4">{% include 'finanzas/partes/dona.html' with g=dona %}</div>
+  <!-- Tabla de categorías con monto y porcentaje -->
   <div class="col-sm-8"><table class="table table-sm small mb-0 align-middle">
     <thead><tr><th>{{ encabezado|default:'Categoría' }}</th><th class="text-end">Monto</th><th class="text-end">%</th></tr></thead>
     <tbody>{% for g in gastos %}<tr><td><span class="d-inline-flex align-items-center gap-2"><span class="dot-cat" style="background:{{ g.color }}"></span>{{ g.name }}</span></td><td class="text-end num fw-medium">{{ g.total|pesos }}</td><td class="text-end num text-body-secondary">{{ g.pct }} %</td></tr>{% endfor %}</tbody>

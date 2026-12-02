@@ -1,5 +1,5 @@
-"""Los cálculos de finanzas/servicios dan lo mismo que la página original (public/js/logica, salud.js,
-notificaciones.js y estado.js)."""
+# Los cálculos de finanzas/servicios dan lo mismo que la página original (public/js/logica, salud.js,
+# notificaciones.js y estado.js).
 
 from django.test import SimpleTestCase
 
@@ -12,8 +12,8 @@ from finanzas.servicios.salud import simular_escenario
 from .oraculo import normal, oraculo, situacion_de
 
 
+# Cada escenario del oráculo: movimientos, proyección, plan, salud, SII, simulador y avisos.
 class EscenariosTest(SimpleTestCase):
-    """Cada escenario del oráculo: movimientos, proyección, plan, salud, SII, simulador y avisos."""
 
     def comparar(self, nombre, python, js):
         self.assertEqual(normal(python), normal(js), nombre)
@@ -56,8 +56,8 @@ class EscenariosTest(SimpleTestCase):
         self.assertIs(simular_escenario(d, {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}, 400000), d)
 
 
+# Funciones sueltas: comercio, claves, nombres, números al azar, formato y unir cartolas.
 class PiezasTest(SimpleTestCase):
-    """Funciones sueltas: comercio, claves, nombres, números al azar, formato y unir cartolas."""
 
     def test_comercio_y_claves(self):
         for caso in oraculo()['lectores']['glosas']:

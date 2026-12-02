@@ -1,4 +1,4 @@
-"""Historial de notificaciones (los avisos del panel que se fueron guardando)."""
+# Historial de notificaciones (los avisos del panel que se fueron guardando).
 
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
@@ -11,6 +11,7 @@ from .comun import guardar_avisos
 NIVELES = {'info': ('text-bg-info', 'Dato'), 'warning': ('text-bg-warning', 'Atención'), 'danger': ('text-bg-danger', 'Importante')}
 
 
+# Historial de avisos; al abrirlo quedan como leídos.
 @con_datos
 def notificaciones(request):
     if es_demo(request.user):
@@ -28,6 +29,7 @@ def notificaciones(request):
     return render(request, 'finanzas/notificaciones.html', {'lista': lista})
 
 
+# Borra una notificación.
 @require_POST
 @sin_demo
 def borrar_notificacion(request, notificacion_id):
@@ -35,6 +37,7 @@ def borrar_notificacion(request, notificacion_id):
     return redirect('notificaciones')
 
 
+# Borra todas las notificaciones.
 @require_POST
 @sin_demo
 def borrar_notificaciones(request):

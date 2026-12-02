@@ -1,6 +1,7 @@
-{% load finflow %}{% comment %}Proyección con el simulador "¿Qué pasa si…?". "s" viene de finanzas.views.proyeccion.simulador(). Sin JavaScript:
-los controles mandan el escenario en la dirección (?ing=&gas=&dia=).{% endcomment %}
+{% load finflow %}<!-- Proyección con el simulador "¿Qué pasa si…?". "s" viene de finanzas.views.proyeccion.simulador(). Sin JavaScript: los controles mandan el escenario en la dirección (?ing=&gas=&dia=). -->
+<!-- Proyección: estado, gráfico y frase -->
 <div class="card-body" id="simulador">
+  <!-- Estado: riesgo, sin riesgo o escenario simulado -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <div class="d-flex flex-wrap align-items-center gap-2">
       {% if s.hay %}
@@ -11,17 +12,22 @@ los controles mandan el escenario en la dirección (?ing=&gas=&dia=).{% endcomme
       {% elif s.a %}<span class="badge badge-review">Atención semana del {{ s.a.start|fecha_corta }}</span>
       {% else %}<span class="badge badge-negocio">Sobre tu mínimo</span>{% endif %}
     </div>
+    <!-- Botón para volver al escenario real -->
     {% if s.hay %}<a class="btn btn-link btn-sm p-0 small" href="{% con_parametros ing=None gas=None dia=None %}#simulador">Restablecer datos reales</a>{% endif %}
   </div>
+  <!-- Gráfico -->
   <div class="chart-wrap">{% include 'finanzas/partes/grafico_proyeccion.html' with g=s.grafico id='proy' %}</div>
+  <!-- Frase de la proyección y saldo probable en 4 semanas -->
   <p class="small text-body-secondary mt-2 mb-0">{{ s.frase }}{% if s.p.enough %} En 4 semanas, saldo probable: <strong class="num text-body">{{ s.p.points.3.p50|pesos }}</strong> (rango <span class="num">{{ s.p.points.3.p10|pesos }}</span> a <span class="num">{{ s.p.points.3.p90|pesos }}</span>).{% endif %}</p>
 </div>
+<!-- Simulador "¿Qué pasa si…?" (desplegable) -->
 <details class="plan-drawer" {% if abierto or s.hay %}open{% endif %}>
   <summary class="plan-drawer-btn">
     <span class="d-inline-flex align-items-center gap-2"><span>⚡ Simulador "¿Qué pasa si…?"</span><span class="small text-body-secondary fw-normal d-none d-sm-inline">· Prueba {% if s.personal %}ingresos extra, compras o ahorro diario{% else %}cobros extra, equipos o ahorro diario{% endif %} sin tocar tus datos</span></span>
     <span class="drawer-chevron" aria-hidden="true">▾</span>
   </summary>
   <div class="plan-drawer-body">
+    <!-- Escenarios rápidos -->
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <span class="small text-body-secondary me-1">Escenarios rápidos:</span>
       <a class="btn btn-sm btn-outline-primary py-1 px-2" href="{% con_parametros ing=250000 gas=None dia=None %}#simulador">{% if s.personal %}+ Ingreso extra $250 mil{% else %}+ Cobro proyecto $250 mil{% endif %}</a>
@@ -29,6 +35,7 @@ los controles mandan el escenario en la dirección (?ing=&gas=&dia=).{% endcomme
       <a class="btn btn-sm btn-outline-secondary py-1 px-2" href="{% con_parametros ing=None gas=None dia=-3000 %}#simulador">Ahorrar $3.000/día</a>
       {% if s.hay %}<a class="btn btn-ghost-danger ms-auto" href="{% con_parametros ing=None gas=None dia=None %}#simulador">× Limpiar</a>{% endif %}
     </div>
+    <!-- Controles deslizantes: ingreso extra, gasto extra y ajuste diario -->
     <form method="get" action="#simulador" class="row g-3 align-items-end">
       {% for k, v in request.GET.items %}{% if k != 'ing' and k != 'gas' and k != 'dia' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
       <div class="col-md-4">
@@ -43,6 +50,7 @@ los controles mandan el escenario en la dirección (?ing=&gas=&dia=).{% endcomme
         <div class="d-flex justify-content-between small mb-1"><label class="form-label mb-0" for="sim-diario">Ajuste gasto diario</label><strong class="num">{% if s.sim.dailyDelta == 0 %}$0/día{% elif s.sim.dailyDelta < 0 %}Ahorro {{ s.sim.dailyDelta|pesos }}/día{% else %}+{{ s.sim.dailyDelta|pesos }}/día{% endif %}</strong></div>
         <input type="range" class="form-range" id="sim-diario" name="dia" min="-10000" max="10000" step="1000" value="{{ s.sim.dailyDelta }}">
       </div>
+      <!-- Botón simular -->
       <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Simular</button></div>
     </form>
   </div>

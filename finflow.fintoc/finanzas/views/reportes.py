@@ -1,4 +1,4 @@
-"""Reporte del negocio y calendario de movimientos."""
+# Reporte del negocio y calendario de movimientos.
 
 import re
 from datetime import date
@@ -12,6 +12,7 @@ from ..servicios.util import clave_mes, mes_anterior
 from .comun import con_boleta
 
 
+# Reporte mensual de negocio vs. personal.
 @con_datos
 def reporte(request):
     sit = sit_de(request)
@@ -22,6 +23,7 @@ def reporte(request):
         'hoy': date.today().isoformat()})
 
 
+# Calendario de gastos del mes y movimientos del día elegido.
 @con_datos
 def calendario(request):
     sit = sit_de(request)
