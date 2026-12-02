@@ -2,25 +2,16 @@
 <aside id="chat" class="chat-panel flex-column border-start" aria-label="Pregúntale a FinFlow">
   <div class="d-flex align-items-center gap-2 px-3 app-top glass-bar border-bottom">
     <span class="chat-logo">{% icono 'bot' %}</span>
-    <div class="flex-grow-1 min-w-0"><strong class="small d-block text-truncate lh-sm">Fin · Copiloto IA</strong><span class="faint" style="font-size:0.7rem">{% if modo == 'personal' %}Enfoque Personal{% else %}Enfoque Negocio{% endif %}</span></div>
-    {% if chat.ia %}<span class="badge badge-negocio">IA en vivo</span>{% else %}<span class="badge badge-internal">Motor activo</span>{% endif %}
+    <div class="flex-grow-1 min-w-0"><strong class="small d-block text-truncate lh-sm">Fin · Asistente</strong><span class="faint" style="font-size:0.7rem">{% if modo == 'personal' %}Enfoque Personal{% else %}Enfoque Negocio{% endif %}</span></div>
     {% if chat.msgs %}<form method="post" action="{% url 'limpiar_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-link btn-sm text-body-secondary p-0 ms-1">Limpiar</button></form>{% endif %}
     <form method="post" action="{% url 'panel_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-close btn-sm" aria-label="Cerrar el asistente"></button></form>
   </div>
   <div class="chat-msgs flex-grow-1 d-flex flex-column gap-3 p-3" aria-live="polite">
     {% if not chat.msgs %}
-    <div class="d-flex gap-2"><span class="chat-logo">{% icono 'bot' %}</span><div class="chat-ia small">
-      <div class="chat-ia-bubble mb-2">
-        <p class="mb-1">Hola, <strong>{{ chat.nombre }}</strong>. Soy <strong>Fin</strong>, tu copiloto financiero.</p>
-        <p class="text-body-secondary mb-0">{% if modo == 'personal' %}Analizo tu saldo, presupuestos y proyección, y también puedo <strong>crear presupuestos, metas o simular escenarios</strong> por ti.{% else %}Analizo tu negocio, reserva SII y liquidez, y también puedo <strong>ejecutar simulaciones, presupuestos o metas</strong> en 1 clic.{% endif %}</p>
-      </div>
-      {% if chat.insight %}<div class="chat-insight chat-insight-{{ chat.insight.tono }} mb-2">
-        <span class="chat-insight-tag mb-1">{% icono 'spark' %} {{ chat.insight.etiqueta }}</span>
-        <div class="small text-body-secondary mb-2">{{ chat.insight.texto }}</div>
-        {% include 'integraciones/pregunta.html' with q=chat.insight.q texto=chat.insight.btn clase='btn btn-sm btn-outline-primary py-1 px-2 w-100' %}
-      </div>{% endif %}
-      <div class="d-flex flex-column align-items-start gap-2 mt-2">{% for q in chat.ideas %}{% include 'integraciones/pregunta.html' with q=q texto=q clase='btn btn-sm btn-outline-secondary text-start w-100 chat-idea-btn' %}{% endfor %}</div>
-    </div></div>
+    <div class="d-flex gap-2"><span class="chat-logo">{% icono 'bot' %}</span><div class="chat-ia small"><div class="chat-ia-bubble">
+      <p class="mb-1">Hola, <strong>{{ chat.nombre }}</strong>. Soy <strong>Fin</strong>.</p>
+      <p class="text-body-secondary mb-0">Pregúntame por tus números, o pídeme crear un presupuesto o una meta, cambiar tu mínimo o simular un escenario.</p>
+    </div></div></div>
     {% endif %}
     {% for m in chat.msgs %}
       {% if m.rol == 'usuario' %}<div class="chat-yo px-3 py-2 small">{{ m.texto }}</div>
@@ -29,23 +20,19 @@
           {% if m.accion %}<div class="chat-exec-card mt-2 {% if m.accion.aplicada %}is-done{% endif %}">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-1"><strong class="small">{{ m.accion.titulo }}</strong><span class="badge {% if m.accion.aplicada %}badge-negocio{% else %}badge-personal{% endif %}">{% if m.accion.aplicada %}✓ Aplicado{% else %}1 clic{% endif %}</span></div>
             <div class="small text-body-secondary num mb-2">{{ m.accion.detalle }}</div>
-            {% if m.accion.aplicada %}<button type="button" class="btn btn-sm btn-success w-100 py-1" disabled>✓ Cambio aplicado en tu panel</button>
+            {% if m.accion.aplicada %}<button type="button" class="btn btn-sm btn-success w-100 py-1" disabled>✓ Cambio aplicado</button>
             {% else %}<form method="post" action="{% url 'aplicar_accion' m.idx %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-primary w-100 py-1">{{ m.accion.btn }}</button></form>{% endif %}
           </div>{% endif %}
         </div>
-        {% if m.atajos %}<div class="chat-actions align-items-center">{% for a in m.atajos %}<a class="btn btn-outline-primary chat-action-chip" href="{% url a.destino %}{% if a.filtro %}?f={{ a.filtro }}{% endif %}">{{ a.texto }}</a>{% endfor %}</div>{% endif %}
       </div></div>{% endif %}
     {% endfor %}
   </div>
-  <div class="p-3 border-top">
-    {% if chat.msgs and chat.restantes %}<div class="chat-quick-strip mb-2" aria-label="Otras preguntas sugeridas">{% for q in chat.restantes %}{% include 'integraciones/pregunta.html' with q=q texto=q clase='btn btn-outline-secondary chat-quick-pill' %}{% endfor %}</div>{% endif %}
-    <form method="post" action="{% url 'preguntar' %}">
-      {% csrf_token %}<input type="hidden" name="desde" value="{{ chat_desde }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <div class="input-group">
-        <input class="form-control" name="pregunta" maxlength="300" required placeholder="{% if modo == 'personal' %}Pregunta o pide crear un presupuesto, meta o simulación…{% else %}Pregunta por SII, liquidez o pide simular un cobro…{% endif %}" aria-label="Pregunta o instrucción para Fin">
-        <button class="btn btn-primary" type="submit" aria-label="Enviar">{% icono 'send' %}</button>
-      </div>
-      <div class="form-text">{% if chat.ia %}Privacidad protegida: sin nombres ni RUT. Puedes ejecutar acciones en 1 clic.{% else %}Puedes pedir simulaciones, presupuestos o metas.{% endif %}</div>
-    </form>
-  </div>
+  <form method="post" action="{% url 'preguntar' %}" class="p-3 border-top">
+    {% csrf_token %}<input type="hidden" name="desde" value="{{ chat_desde }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="input-group">
+      <input class="form-control" name="pregunta" maxlength="300" required placeholder="Escribe tu pregunta…" aria-label="Pregunta para Fin">
+      <button class="btn btn-primary" type="submit" aria-label="Enviar">{% icono 'send' %}</button>
+    </div>
+    <div class="form-text">La IA recibe solo un resumen de tus números, sin nombres ni RUT.</div>
+  </form>
 </aside>

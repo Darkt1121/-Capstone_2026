@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load finflow %}
-{% comment %}Marco del panel: menú lateral, barra superior (modo, notificaciones y asistente) y menú inferior en el celular.{% endcomment %}
+{% comment %}Marco del panel: menú lateral, barra superior (modo y notificaciones) y menú inferior en el celular.{% endcomment %}
 {% block cuerpo %}
 <div class="d-flex">
   <nav class="rail d-none d-lg-flex flex-column align-items-center gap-1 py-3 border-end" aria-label="Navegación principal">
@@ -27,6 +27,7 @@
       </div>
       {% endif %}
       <a class="btn btn-sm btn-outline-secondary position-relative d-inline-flex align-items-center ms-auto" href="{% url 'notificaciones' %}" aria-label="Notificaciones{% if sin_leer %}: {{ sin_leer }} sin leer{% endif %}">{% icono 'bell' %}{% if sin_leer %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">{{ sin_leer }}</span>{% endif %}</a>
+      {% if ia_activa %}
       <form method="post" action="{% url 'panel_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
         <button class="btn btn-sm copilot-btn {% if chat %}active{% endif %} d-inline-flex align-items-center gap-2" aria-expanded="{% if chat %}true{% else %}false{% endif %}" aria-controls="chat">
           <span class="copilot-avatar">{% icono 'bot' %}<i class="copilot-online" aria-hidden="true"></i></span>
@@ -34,6 +35,7 @@
           <span class="d-sm-none small fw-bold">IA</span>
         </button>
       </form>
+      {% endif %}
     </header>
     {% if es_demo %}
     <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 py-2 px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2 small">

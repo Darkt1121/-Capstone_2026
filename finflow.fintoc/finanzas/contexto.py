@@ -7,7 +7,7 @@ from .navegacion import es_demo, modo_de
 MENU = [('inicio', 'Inicio', 'home'), ('movimientos', 'Movimientos', 'list'), ('proyeccion', 'Proyección', 'chart'),
         ('plan', 'Plan', 'target'), ('calendario', 'Calendario', 'cal'), ('perfil', 'Perfil', 'user')]
 TITULOS = {'inicio': 'Panel', 'movimientos': 'Movimientos', 'movimiento': 'Movimientos', 'proyeccion': 'Proyección', 'plan': 'Plan',
-           'reporte': 'Reporte', 'calendario': 'Calendario', 'perfil': 'Perfil', 'notificaciones': 'Notificaciones', 'asistente': 'Asistente'}
+           'reporte': 'Reporte', 'calendario': 'Calendario', 'perfil': 'Perfil', 'notificaciones': 'Notificaciones'}
 
 
 def panel(request):

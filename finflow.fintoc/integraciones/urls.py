@@ -3,7 +3,6 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('asistente/', views.asistente, name='asistente'),
     path('asistente/panel/', views.panel, name='panel_asistente'),
     path('asistente/preguntar/', views.preguntar, name='preguntar'),
     path('asistente/aplicar/<int:idx>/', views.aplicar, name='aplicar_accion'),

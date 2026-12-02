@@ -9,7 +9,7 @@ from pathlib import Path
 
 from django.db import transaction
 
-from .lectores import parse_statement
+from .lectores import leer_tabla
 from .navegacion import DEMO_EMAIL, POLITICA
 from .servicios.situacion import derivar
 
@@ -22,7 +22,7 @@ META = {'nombre': 'Fondo de emergencia', 'monto': 1500000, 'fecha': date(2027, 6
 
 
 def cuentas():
-    return [{'id': clave, 'name': nombre, 'bank': banco, 'rows': parse_statement((FIXTURES / archivo).read_text(encoding='utf-8'))['rows']}
+    return [{'id': clave, 'name': nombre, 'bank': banco, 'rows': leer_tabla((FIXTURES / archivo).read_text(encoding='utf-8'))['rows']}
             for clave, nombre, banco, archivo in CUENTAS]
 
 

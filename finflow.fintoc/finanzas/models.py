@@ -1,8 +1,12 @@
 """Datos financieros de cada usuario: ajustes, cuentas, movimientos, reglas, presupuestos, metas,
 boletas, notificaciones y la conexión con el banco."""
 
+import uuid
+
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 USUARIO = settings.AUTH_USER_MODEL
 
@@ -114,6 +118,12 @@ class MetaAhorro(models.Model):
         ]
 
 
+def ruta_boleta(boleta, nombre):
+    """boletas/<id del usuario>/<código al azar>.<extensión>: el nombre real no se usa en el disco."""
+    extension = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png'}.get(boleta.tipo, 'bin')
+    return f'boletas/{boleta.usuario_id}/{uuid.uuid4().hex}.{extension}'
+
+
 class Boleta(models.Model):
     """Boleta adjunta a un movimiento (PDF, JPG o PNG de hasta 2 MB). "movimiento" es el id de la página."""
 
@@ -121,7 +131,7 @@ class Boleta(models.Model):
     movimiento = models.CharField(max_length=200)
     nombre = models.CharField(max_length=80)
     tipo = models.CharField(max_length=20, choices=[('application/pdf', 'PDF'), ('image/jpeg', 'JPG'), ('image/png', 'PNG')])
-    datos = models.BinaryField()
+    archivo = models.FileField(upload_to=ruta_boleta)   # queda en MEDIA_ROOT; se sirve solo a su dueño
     creado = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -144,3 +154,9 @@ class Notificacion(models.Model):
     class Meta:
         db_table = 'notificaciones'
         constraints = [models.UniqueConstraint(fields=['usuario', 'clave'], name='notificacion_unica_por_usuario')]
+
+
+@receiver(post_delete, sender=Boleta)
+def borrar_archivo_de_boleta(sender, instance, **kwargs):
+    """Al borrar una boleta (o la cuenta o el usuario), también se borra su archivo."""
+    instance.archivo.delete(save=False)

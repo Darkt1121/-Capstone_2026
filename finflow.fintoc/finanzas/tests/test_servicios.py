@@ -4,10 +4,10 @@ notificaciones.js y estado.js)."""
 from django.test import SimpleTestCase
 
 from finanzas.servicios import util
-from finanzas.servicios.clasificacion import CATEGORIAS, counterparty_key, merchant, person_key
-from finanzas.servicios.movimientos import merge_rows
-from finanzas.servicios.plan import business_report, monthly_surplus, next_charges, spend_by_tag, to_csv
-from finanzas.servicios.salud import simulate_data
+from finanzas.servicios.clasificacion import CATEGORIAS, clave_contraparte, datos_comercio, clave_persona
+from finanzas.servicios.movimientos import unir_filas
+from finanzas.servicios.plan import reporte_negocio, excedente_mensual, proximos_cargos, gasto_por_etiqueta, a_csv
+from finanzas.servicios.salud import simular_escenario
 
 from .oraculo import normal, oraculo, situacion_de
 
@@ -27,19 +27,19 @@ class EscenariosTest(SimpleTestCase):
                     self.comparar(f'movimiento {i}', tx_py, tx_js)
                 self.comparar('proyección', d['proj'], esc['derivado']['proj'])
                 self.comparar('datos derivados', d, esc['derivado'])
-                self.comparar('reporte', business_report(d['txs']), esc['reporte'])
+                self.comparar('reporte', reporte_negocio(d['txs']), esc['reporte'])
                 self.comparar('presupuestos', sit['presupuestos'], esc['presupuestos'])
                 self.comparar('metas', [m['estado'] for m in sit['metas']], esc['metas'])
-                self.comparar('cobros', next_charges(d['proj']['recurring'], d['today'], 7), esc['cobros'])
-                self.assertEqual(to_csv(d['txs']), esc['csv'])
-                self.comparar('sobrante', monthly_surplus(d['txs'], d['today']), esc['sobrante'])
+                self.comparar('cobros', proximos_cargos(d['proj']['recurring'], d['today'], 7), esc['cobros'])
+                self.assertEqual(a_csv(d['txs']), esc['csv'])
+                self.comparar('sobrante', excedente_mensual(d['txs'], d['today']), esc['sobrante'])
                 self.comparar('plan diario', sit['plan_diario'], esc['plan_diario'])
                 for ym, esperado in esc['gasto_por_tag'].items():
-                    self.comparar('gasto por categoría ' + ym, spend_by_tag(d['txs'], ym), esperado)
+                    self.comparar('gasto por categoría ' + ym, gasto_por_etiqueta(d['txs'], ym), esperado)
                 self.comparar('salud', sit['salud'], esc['salud'])
                 self.comparar('SII', sit['sii'], esc['sii'])
                 for s in esc['sims']:
-                    r = simulate_data(d, s['sim'], esc['entrada']['minimum'])
+                    r = simular_escenario(d, s['sim'], esc['entrada']['minimum'])
                     self.comparar(f"simulación {s['sim']}", {'total': r['total'], 'proj': {
                         'startBalance': r['proj']['startBalance'], 'points': r['proj']['points'], 'alert': r['proj']['alert']}},
                         {'total': s['total'], 'proj': s['proj']})
@@ -53,7 +53,7 @@ class EscenariosTest(SimpleTestCase):
 
     def test_sin_simulacion_devuelve_lo_mismo(self):
         d = situacion_de(oraculo()['escenarios'][0])['d']
-        self.assertIs(simulate_data(d, {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}, 400000), d)
+        self.assertIs(simular_escenario(d, {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}, 400000), d)
 
 
 class PiezasTest(SimpleTestCase):
@@ -62,13 +62,13 @@ class PiezasTest(SimpleTestCase):
     def test_comercio_y_claves(self):
         for caso in oraculo()['lectores']['glosas']:
             with self.subTest(glosa=caso['glosa']):
-                self.assertEqual(merchant(caso['glosa']), caso['merchant'])
-                self.assertEqual(counterparty_key(caso['glosa']), caso['counterparty'])
-                self.assertEqual(person_key(caso['glosa']), caso['person'])
+                self.assertEqual(datos_comercio(caso['glosa']), caso['merchant'])
+                self.assertEqual(clave_contraparte(caso['glosa']), caso['counterparty'])
+                self.assertEqual(clave_persona(caso['glosa']), caso['person'])
 
     def test_nombres_y_categorias(self):
         for entrada, esperado in oraculo()['lectores']['title_case']:
-            self.assertEqual(util.title_case(entrada), esperado)
+            self.assertEqual(util.tipo_titulo(entrada), esperado)
         self.assertEqual(CATEGORIAS, oraculo()['lectores']['categorias'])
 
     def test_numeros_al_azar_iguales_a_la_pagina(self):
@@ -78,19 +78,19 @@ class PiezasTest(SimpleTestCase):
 
     def test_formato_de_montos(self):
         for n, esperado in oraculo()['lectores']['fmt']:
-            self.assertEqual(util.fmt(n), esperado)
+            self.assertEqual(util.formato_pesos(n), esperado)
 
     def test_redondeo_como_javascript(self):
-        self.assertEqual([util.js_round(x) for x in (2.5, -2.5, 0.49, -0.51)], [3, -2, 0, -1])
+        self.assertEqual([util.redondear_js(x) for x in (2.5, -2.5, 0.49, -0.51)], [3, -2, 0, -1])
 
     def test_unir_cartolas_sin_repetir(self):
         for caso in oraculo()['lectores']['merge']:
-            r = merge_rows(caso['existing'], caso['incoming'])
+            r = unir_filas(caso['existing'], caso['incoming'])
             self.assertEqual(normal(r), normal({k: caso[k] for k in ('rows', 'added', 'duplicates')}))
 
     def test_fechas(self):
-        self.assertEqual(util.add_days('2026-12-30', 3), '2027-01-02')
-        self.assertEqual(util.diff_days('2026-03-01', '2026-02-27'), -2)
-        self.assertEqual(util.prev_month('2026-01'), '2025-12')
-        self.assertEqual(util.short_date('2026-10-07'), '7 oct')
-        self.assertEqual(util.strip('  Ñuñoa Pérez '), 'NUNOA PEREZ')
+        self.assertEqual(util.sumar_dias('2026-12-30', 3), '2027-01-02')
+        self.assertEqual(util.dias_entre('2026-03-01', '2026-02-27'), -2)
+        self.assertEqual(util.mes_anterior('2026-01'), '2025-12')
+        self.assertEqual(util.fecha_corta('2026-10-07'), '7 oct')
+        self.assertEqual(util.normalizar('  Ñuñoa Pérez '), 'NUNOA PEREZ')

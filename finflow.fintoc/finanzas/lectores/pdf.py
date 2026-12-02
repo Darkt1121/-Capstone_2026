@@ -7,7 +7,7 @@ El texto del PDF no dice si un monto entra o sale, porque se pierde la columna: 
 import io
 import re
 
-from .comun import ErrorCartola, PideClave, parse_amount
+from .comun import ErrorCartola, PideClave, leer_monto
 
 A, I = re.A, re.I
 MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
@@ -48,7 +48,7 @@ def texto_de_pdf(datos, clave=''):
         raise ErrorCartola('No pudimos leer el PDF.')
 
 
-def parse_pdf_statement(text):
+def leer_pdf_cartola(text):
     paginas = [re.sub(r'\s+', ' ', p) for p in str(text).split('\f')]
     todo = ' '.join(paginas)
 
@@ -91,13 +91,13 @@ def parse_pdf_statement(text):
     if not crudos or anterior is None:
         raise ErrorCartola('No reconocemos este PDF. Por ahora leemos las cartolas en PDF de BancoEstado y MACHBANK; '
                            'de otros bancos, sube el Excel o CSV.', 'unknown_format')
-    opening = parse_amount(anterior)
+    opening = leer_monto(anterior)
     saldo, cuadra, rows = opening, True, []
     for i, c in enumerate(crudos):
         montos = re.findall(r'\$\s*-?[\d.]+', c['resto'], A)
         if len(montos) < 2:
             raise ErrorCartola('No pudimos leer el movimiento del ' + '/'.join(reversed(c['date'].split('-'))) + ' en el PDF.')
-        monto, nuevo = parse_amount(montos[0]), parse_amount(montos[-1])
+        monto, nuevo = leer_monto(montos[0]), leer_monto(montos[-1])
         if abs(nuevo - saldo) != monto:
             cuadra = False
         amount = -monto if nuevo < saldo else monto
@@ -105,5 +105,5 @@ def parse_pdf_statement(text):
         desc = re.sub(sobra, ' ', c['resto'], count=1, flags=sobra_flags)
         desc = re.sub(r'\$\s*-?[\d.]+', ' ', desc, flags=A)
         rows.append({'date': c['date'], 'description': re.sub(r'\s+', ' ', desc).strip(), 'amount': amount, 'balance': nuevo, '_line': i})
-    ok = cuadra and (final is None or parse_amount(final) == saldo) and (cantidad is None or int(cantidad) == len(rows))
+    ok = cuadra and (final is None or leer_monto(final) == saldo) and (cantidad is None or int(cantidad) == len(rows))
     return {'rows': rows, 'check': {'opening': opening, 'closing': saldo, 'ok': ok}, 'bank': bank}

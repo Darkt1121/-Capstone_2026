@@ -5,7 +5,7 @@ negocio de lo personal y proyecta tu saldo a 4 semanas para avisarte antes de qu
 
 Los movimientos entran de dos formas:
 - subiendo la cartola del banco (Excel `.xlsx`, CSV o el PDF de BancoEstado o MACHBANK, aunque tenga clave), o
-- conectando el banco con Fintoc en modo solo lectura (nunca se pide la clave del banco).
+- conectando el banco con Fintoc en modo solo lectura (nunca se pide la clave del banco); se traen los últimos 90 días.
 
 ## Cómo correrlo
 Necesitas Docker Desktop.
@@ -25,7 +25,7 @@ Opcional, en el `.env`:
   `pk_test_...`). Sin llaves la página funciona igual, solo con cartolas.
 - **Correos** (confirmación de cuenta y recuperar contraseña): datos SMTP de Brevo en `EMAIL_HOST`,
   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` y `EMAIL_FROM`. Sin ellos, los correos se ven en el registro del servidor.
-- **Asistente**: `GROQ_API_KEY` de https://console.groq.com.
+- **Asistente**: `GROQ_API_KEY` de https://console.groq.com. Sin llave, el asistente no aparece.
 - **Contacto de la política de privacidad**: `CONTACT_EMAIL`.
 
 Para verla rápido sin crear cuenta, usa "Probar con datos de ejemplo" en la portada (solo para mirar).
@@ -40,8 +40,9 @@ El usuario de ejemplo se crea solo la primera vez; para dejarlo como nuevo:
 - **Proyección**: saldo probable de las próximas 4 semanas, pagos fijos que vienen y tu mínimo.
 - **Calendario**: cuánto gastaste cada día del mes.
 - **Perfil**: cuentas conectadas, exportar los datos en CSV y borrar todo.
-- **Asistente** (opcional, panel al costado): preguntas en español sobre tus números; puede crear presupuestos y metas o simular escenarios con un botón. Usa la API gratuita de Groq y
-  solo recibe un resumen ya calculado, sin nombres de personas ni RUT. Se activa con `GROQ_API_KEY`.
+- **Asistente** (opcional, panel al costado): preguntas en español sobre tus números, respondidas por la
+  IA de Groq; puede crear presupuestos y metas, cambiar el mínimo o simular escenarios con un botón.
+  Solo recibe un resumen ya calculado, sin nombres de personas ni RUT.
 - **Privacidad**: política de privacidad y consentimiento expreso, con la versión aceptada y la
   fecha guardadas. Límite de intentos de contraseña.
 - **Plan**: presupuestos por categoría con aviso al 80 % y al 100 %, metas de ahorro que se
@@ -70,11 +71,15 @@ No hay rutas `/api` ni HTML armado con JavaScript.
   - `lectores/`: lectura de cartolas en el servidor (CSV, Excel `.xlsx` con openpyxl y PDF con clave
     con pdfplumber). El archivo se lee en memoria y no se guarda; la clave del PDF solo se usa para abrirlo.
   - `fixtures/`: las cartolas ficticias de ejemplo.
-- `integraciones/`: Fintoc (conectar el banco en solo lectura) y el asistente (Groq), que se abre
-  como panel al costado de cada pantalla.
+- `integraciones/`: Fintoc (conectar el banco en solo lectura) y el asistente (Groq), que se abre como
+  panel al costado de cada pantalla.
 - `templates/` y `static/`: las plantillas y los estilos (`css/finflow.css` sobre Bootstrap 5.3). El
   único JavaScript es el botón de modo claro/oscuro y `fintoc.js`, que abre el widget de Fintoc.
 - Los gráficos son SVG en la plantilla, con los puntos calculados en Python.
+- La clasificación y la proyección se guardan ya calculadas (caché) y se reusan mientras los datos no
+  cambien: con 21 mil movimientos, una página tarda 0,04 s en vez de 1 s.
+- Las boletas son archivos (`FileField`) en el volumen `boletas`; solo las ve su dueño.
+- Los límites de intentos usan django-ratelimit.
 
 ```
 Navegador --(widget de Fintoc)--> Fintoc
@@ -97,4 +102,6 @@ JavaScript original con los mismos datos, y Python tiene que dar exactamente lo 
 
 ## Pendiente
 - Llaves `live` de Fintoc (requiere aprobación) y HTTPS.
+- Para publicarla: un servidor de producción (gunicorn) en vez del de desarrollo de Django, servir los
+  estilos con whitenoise o un servidor web, y una caché compartida (Redis o la de base de datos).
 

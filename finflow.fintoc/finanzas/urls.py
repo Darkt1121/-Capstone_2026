@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .models import MetaAhorro, Presupuesto, Regla
 
 urlpatterns = [
     path('', views.portada, name='portada'),
@@ -27,12 +28,12 @@ urlpatterns = [
 
     path('plan/', views.plan, name='plan'),
     path('plan/presupuestos/', views.guardar_presupuesto, name='guardar_presupuesto'),
-    path('plan/presupuestos/<int:presupuesto_id>/quitar/', views.quitar_presupuesto, name='quitar_presupuesto'),
+    path('plan/presupuestos/<int:pk>/quitar/', views.BorrarPropio.as_view(model=Presupuesto), name='quitar_presupuesto'),
     path('plan/metas/', views.guardar_meta, name='guardar_meta'),
-    path('plan/metas/<int:meta_id>/quitar/', views.quitar_meta, name='quitar_meta'),
+    path('plan/metas/<int:pk>/quitar/', views.BorrarPropio.as_view(model=MetaAhorro), name='quitar_meta'),
     path('plan/metas/<int:meta_id>/aportar/', views.aportar_meta, name='aportar_meta'),
     path('plan/reglas/', views.guardar_regla, name='guardar_regla'),
-    path('plan/reglas/<int:regla_id>/quitar/', views.quitar_regla, name='quitar_regla'),
+    path('plan/reglas/<int:pk>/quitar/', views.BorrarPropio.as_view(model=Regla), name='quitar_regla'),
 
     path('reporte/', views.reporte, name='reporte'),
     path('calendario/', views.calendario, name='calendario'),

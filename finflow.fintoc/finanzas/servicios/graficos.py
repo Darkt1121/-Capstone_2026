@@ -3,7 +3,7 @@ dibujan el SVG; no hay JavaScript."""
 
 import math
 
-from .util import add_days, cap, diff_days, fmt, kfmt, month_key, short_date, ultimo_dia
+from .util import sumar_dias, capitalizar, dias_entre, formato_pesos, formato_corto, clave_mes, fecha_corta, ultimo_dia
 
 
 def _paso(lo, hi):
@@ -17,7 +17,7 @@ def _grilla(lo, hi, y):
     paso = _paso(lo, hi)
     out, v = [], math.ceil(lo / paso) * paso
     while v <= hi:
-        out.append({'y': round(y(v), 1), 'y_texto': round(y(v) + 4, 1), 'texto': kfmt(v)})
+        out.append({'y': round(y(v), 1), 'y_texto': round(y(v) + 4, 1), 'texto': formato_corto(v)})
         v += paso
     return out
 
@@ -26,7 +26,7 @@ def frase(p):
     if not p['enough']:
         return 'Con menos de 3 meses de historia mostramos solo tus gastos e ingresos fijos.'
     if p['alert']:
-        return f"En {p['alert']['belowOf20']} de cada 20 escenarios tu saldo baja de tu mínimo la semana del {short_date(p['alert']['start'])}."
+        return f"En {p['alert']['belowOf20']} de cada 20 escenarios tu saldo baja de tu mínimo la semana del {fecha_corta(p['alert']['start'])}."
     return 'En los 20 de cada 20 escenarios tu saldo se mantiene sobre tu mínimo.'
 
 
@@ -51,9 +51,9 @@ def proyeccion(d, w=640, h=260, compact=False):
     puntos = [{'x': round(xs[i], 1), 'y': round(y(v), 1), 'v': v} for i, v in enumerate(med)]
     a = p['alert']
     etiquetas = ['Hoy'] + [f"S{q['week']}" if compact else f"Sem {q['week']}" for q in p['points']]
-    semanas = [{'titulo': 'Hoy', 'detalle': f"{fmt(p['startBalance'])} · saldo actual"}] + [
-        {'titulo': f"Semana {q['week']} · {short_date(q['start'])} al {short_date(q['end'])}",
-         'detalle': f"Más probable {fmt(q['p50'])} · rango {fmt(q['p10'])} a {fmt(q['p90'])} · {q['belowOf20']} de 20 escenarios bajo tu mínimo"}
+    semanas = [{'titulo': 'Hoy', 'detalle': f"{formato_pesos(p['startBalance'])} · saldo actual"}] + [
+        {'titulo': f"Semana {q['week']} · {fecha_corta(q['start'])} al {fecha_corta(q['end'])}",
+         'detalle': f"Más probable {formato_pesos(q['p50'])} · rango {formato_pesos(q['p10'])} a {formato_pesos(q['p90'])} · {q['belowOf20']} de 20 escenarios bajo tu mínimo"}
         for q in p['points']]
     return {
         'w': w, 'h': h, 'compact': compact, 'pad_l': pad_l, 'x_texto': pad_l - 8, 'x_fin': w - pad_r, 'y_etiqueta': h - 8,
@@ -65,8 +65,8 @@ def proyeccion(d, w=640, h=260, compact=False):
         'tam_letra': 14 if compact else 11,
         'alerta': puntos[a['week']] if a else None,
         'fin': puntos[4] if not a or a['week'] != 4 else None,
-        'aria': f"Proyección de saldo a 4 semanas: hoy {fmt(p['startBalance'])}; "
-                + ', '.join(f"semana {q['week']} {fmt(q['p50'])}" for q in p['points']) + '.',
+        'aria': f"Proyección de saldo a 4 semanas: hoy {formato_pesos(p['startBalance'])}; "
+                + ', '.join(f"semana {q['week']} {formato_pesos(q['p50'])}" for q in p['points']) + '.',
     }
 
 
@@ -135,14 +135,14 @@ def gastos_por_categoria(txs, desde, hasta, cats, scope=None):
     for tag, monto in by_raw.items():
         k = tag if tag in top else 'otros'
         by[k] = by.get(k, 0) + monto
-    lista = [{'tag': tag, 'name': cap(tag) if tag in top else 'Otros', 'total': total,
+    lista = [{'tag': tag, 'name': capitalizar(tag) if tag in top else 'Otros', 'total': total,
               'color': f'var(--s{top.index(tag) + 1})' if tag in top else 'var(--s-otros)'} for tag, total in by.items()]
     return sorted(lista, key=lambda g: (g['tag'] == 'otros', -g['total']))
 
 
 def serie_saldo(accounts, desde, hasta):
     """Saldo total de cada día del período (sumando todas las cuentas)."""
-    dias = diff_days(desde, hasta) + 1
+    dias = dias_entre(desde, hasta) + 1
     total = [0] * dias
     for a in accounts:
         rows = a['rows']
@@ -159,7 +159,7 @@ def serie_saldo(accounts, desde, hasta):
                 break
             cur = por_dia[r['date']]
         for i in range(dias):
-            cur = por_dia.get(add_days(desde, i), cur)
+            cur = por_dia.get(sumar_dias(desde, i), cur)
             total[i] += cur
     return total
 
@@ -169,7 +169,7 @@ def gasto_acumulado(txs, ym, hasta_dia=None, scope=None):
     dias = ultimo_dia(int(ym[:4]), int(ym[5:7]))
     por_dia = [0] * dias
     for t in txs:
-        if not t['internal'] and t['amount'] < 0 and (not scope or t['scope'] == scope) and month_key(t['date']) == ym:
+        if not t['internal'] and t['amount'] < 0 and (not scope or t['scope'] == scope) and clave_mes(t['date']) == ym:
             por_dia[int(t['date'][8:10]) - 1] -= t['amount']
     s, out = 0, []
     for i, v in enumerate(por_dia):
@@ -180,10 +180,10 @@ def gasto_acumulado(txs, ym, hasta_dia=None, scope=None):
 
 def ritmo(txs, today, scope=None):
     """Gasto acumulado del mes en curso vs. el mes anterior, para el gráfico "Ritmo del mes"."""
-    from .util import month_name, prev_month
+    from .util import nombre_mes, mes_anterior
 
-    ym = month_key(today)
-    ym_antes = prev_month(ym)
+    ym = clave_mes(today)
+    ym_antes = mes_anterior(ym)
     dia = int(today[8:10])
     acum = gasto_acumulado(txs, ym, dia, scope)
     antes = gasto_acumulado(txs, ym_antes, None, scope)
@@ -191,9 +191,9 @@ def ritmo(txs, today, scope=None):
     antes_misma = antes[min(dia, len(antes)) - 1] or 0
     n = max(len(acum), len(antes))
     grafico = lineas(
-        [{'name': cap(month_name(ym)), 'color': 'var(--personal)', 'vals': acum + [None] * (n - len(acum))},
-         {'name': cap(month_name(ym_antes)), 'color': 'var(--s-otros)', 'dash': True, 'vals': antes + [None] * (n - len(antes))}],
-        n, lambda i: str(i + 1), f'Ritmo de gasto de {month_name(ym)}', h=175, zero=True)
+        [{'name': capitalizar(nombre_mes(ym)), 'color': 'var(--personal)', 'vals': acum + [None] * (n - len(acum))},
+         {'name': capitalizar(nombre_mes(ym_antes)), 'color': 'var(--s-otros)', 'dash': True, 'vals': antes + [None] * (n - len(antes))}],
+        n, lambda i: str(i + 1), f'Ritmo de gasto de {nombre_mes(ym)}', h=175, zero=True)
     return {'ym': ym, 'ym_antes': ym_antes, 'dia': dia, 'gasto_hoy': gasto_hoy, 'antes': antes_misma,
             'dif': gasto_hoy - antes_misma, 'grafico': grafico}
 
@@ -207,7 +207,7 @@ def calendario(txs, ym, today, dia_sel=None):
     blancos = datetime.date(y, m, 1).weekday()   # la semana parte el lunes
     gastado, total = {}, 0
     for t in txs:
-        if t['amount'] < 0 and not t['internal'] and month_key(t['date']) == ym:
+        if t['amount'] < 0 and not t['internal'] and clave_mes(t['date']) == ym:
             gastado[t['date']] = gastado.get(t['date'], 0) - t['amount']
             total -= t['amount']
     maximo = max([0] + list(gastado.values()))

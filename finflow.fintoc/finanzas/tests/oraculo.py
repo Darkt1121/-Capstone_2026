@@ -2,7 +2,7 @@
 
 datos/oraculo.json se generó corriendo el JavaScript original en Node con dos escenarios (los datos de
 ejemplo y una variante con correcciones, reglas, repetidos, presupuestos, metas, modo personal, retención
-SII y un mínimo alto), ~40 preguntas al asistente y casos de los lectores de cartolas. Las pruebas exigen
+SII y un mínimo alto), y casos de los lectores de cartolas. Las pruebas exigen
 que Python dé exactamente lo mismo.
 """
 

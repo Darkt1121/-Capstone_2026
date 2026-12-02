@@ -2,13 +2,14 @@
 
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from django.test import TestCase
 
-from finanzas.lectores import parse_statement
-from finanzas.models import Ajustes, Cuenta, Movimiento, Notificacion
+from finanzas.lectores import leer_tabla
+from finanzas.models import Ajustes, Cuenta, Movimiento, Notificacion, Regla
 from finanzas.servicios import avisos
-from finanzas.servicios.situacion import situacion
+from finanzas.servicios.situacion import derivar, situacion
 from usuarios.models import Usuario
 
 from .oraculo import normal, oraculo
@@ -18,7 +19,7 @@ FIXTURES = Path(__file__).resolve().parent.parent / 'fixtures'
 
 def cargar(usuario, clave, nombre, archivo):
     cuenta = Cuenta.objects.create(usuario=usuario, clave=clave, nombre=nombre)
-    filas = parse_statement((FIXTURES / archivo).read_text(encoding='utf-8'))['rows']
+    filas = leer_tabla((FIXTURES / archivo).read_text(encoding='utf-8'))['rows']
     Movimiento.objects.bulk_create(Movimiento(cuenta=cuenta, orden=i + 1, linea=f['_line'], fecha=date.fromisoformat(f['date']),
                                               descripcion=f['description'], monto=f['amount'], saldo=f['balance'])
                                    for i, f in enumerate(filas))
@@ -41,6 +42,19 @@ class SituacionTest(TestCase):
         sit = situacion(self.u, hoy_real=esc['entrada']['hoy'])
         self.assertEqual(normal(sit['d']), normal(esc['derivado']))
         self.assertEqual(normal(sit['salud']), normal(esc['salud']))
+
+    def test_el_calculo_se_reusa_y_se_actualiza_al_cambiar_los_datos(self):
+        Ajustes.objects.create(usuario=self.u, titular='Valentina Rojas Fuentes')
+        cargar(self.u, 'rut', 'CuentaRUT', 'ejemplo-cuentarut.csv')
+        with mock.patch('finanzas.servicios.situacion.derivar', wraps=derivar) as calculo:
+            situacion(self.u)
+            situacion(self.u)
+            self.assertEqual(calculo.call_count, 1)   # mismos datos: no se recalcula
+            Regla.objects.create(usuario=self.u, texto='LIDER', categoria='mercado', ambito='negocio')
+            self.assertIn('mercado', {t.get('tag') for t in situacion(self.u)['d']['txs']})
+            cargar(self.u, 'mp', 'Mercado Pago', 'ejemplo-mercadopago.csv')
+            self.assertEqual(len(situacion(self.u)['d']['bals']), 2)   # cuenta nueva
+            self.assertEqual(calculo.call_count, 3)   # se recalculó solo cuando cambiaron los datos
 
     def test_solo_ve_sus_cuentas(self):
         otro = Usuario.objects.create_user('beto@example.com', 'clave-segura-123', nombre='Beto')

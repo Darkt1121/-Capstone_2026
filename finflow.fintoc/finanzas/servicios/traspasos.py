@@ -2,14 +2,14 @@
 
 import re
 
-from .util import diff_days, strip
+from .util import dias_entre, normalizar
 
-TRANSFER = re.compile(r'TRASP|TRANSF|TEF')
+TRASPASO = re.compile(r'TRASP|TRANSF|TEF')
 PROPIA = re.compile(r'\bMI CUENTA\b|CUENTA PROPIA|ENTRE MIS CUENTAS', re.A)
 
 
-def holder_tokens(name):
-    return [t for t in re.split(r'\s+', strip(name)) if len(t) >= 3]
+def palabras_titular(name):
+    return [t for t in re.split(r'\s+', normalizar(name)) if len(t) >= 3]
 
 
 def palabra(g, w):
@@ -28,13 +28,13 @@ def _por_monto(lista):
 
 def _cerca(a, b):
     """¿Las fechas están a 1 día o menos?"""
-    return abs(diff_days(a['date'], b['date'])) <= 1
+    return abs(dias_entre(a['date'], b['date'])) <= 1
 
 
-def mark_internal(txs, holder_name):
+def marcar_internos(txs, holder_name):
     """Marca los traspasos entre cuentas propias. La glosa nombra al titular si tiene su nombre de pila y
     al menos otra palabra de su nombre: con solo los apellidos no basta (un familiar puede tenerlos)."""
-    holder = holder_tokens(holder_name)
+    holder = palabras_titular(holder_name)
 
     def nombra_titular(g):
         return (len(holder) > 0 and palabra(g, holder[0])
@@ -48,17 +48,17 @@ def mark_internal(txs, holder_name):
             t['internal'] = t['manualInternal']
             continue
         t['internal'] = False
-        g = strip(t['description'])
-        if TRANSFER.search(g) and PROPIA.search(g):
+        g = normalizar(t['description'])
+        if TRASPASO.search(g) and PROPIA.search(g):
             t['internal'] = True
             t['internalReason'] = 'dice que es una cuenta tuya'
-        elif TRANSFER.search(g) and nombra_titular(g):
+        elif TRASPASO.search(g) and nombra_titular(g):
             t['internal'] = True
             t['internalReason'] = 'el titular eres tú'
     # Entre cuentas: mismo monto (signo opuesto), cuentas distintas, ±1 día. Las dos glosas tienen que
     # mencionar algo tuyo; si una nombra solo a otra persona, es plata de esa persona, no un traspaso.
     abiertos = [t for t in txs if not t['internal'] and 'manualInternal' not in t
-                and TRANSFER.search(strip(t['description'])) and algo_del_titular(strip(t['description']))]
+                and TRASPASO.search(normalizar(t['description'])) and algo_del_titular(normalizar(t['description']))]
     por_monto = _por_monto(abiertos)
     for a in abiertos:
         if a['internal'] or a['amount'] >= 0:
@@ -71,7 +71,7 @@ def mark_internal(txs, holder_name):
     return txs
 
 
-def mark_duplicates(txs, decisions):
+def marcar_repetidos(txs, decisions):
     """Posibles duplicados: mismo monto y signo, ±1 día y en otra cuenta (por ejemplo, el mismo banco subido
     por cartola y conectado con Fintoc). Si el usuario elige "juntar", el segundo deja de contar."""
     libres = [t for t in txs if not t['internal'] and abs(t['amount']) >= 1000]

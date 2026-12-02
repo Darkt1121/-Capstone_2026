@@ -1,15 +1,15 @@
 """Arma la lista de movimientos de todas las cuentas y une cartolas sin repetir."""
 
-from .clasificacion import category, classify, merchant, person_key
-from .traspasos import mark_duplicates, mark_internal
-from .util import strip
+from .clasificacion import categoria_de, clasificar, datos_comercio, clave_persona
+from .traspasos import marcar_repetidos, marcar_internos
+from .util import normalizar
 
 
 def _orden(t):
     return (t['date'], t['_line'])
 
 
-def build_transactions(accounts, holder_name, user_rules, custom_rules):
+def armar_movimientos(accounts, holder_name, user_rules, custom_rules):
     user_rules = user_rules or {}
     txs = []
     for acc in accounts:
@@ -21,28 +21,28 @@ def build_transactions(accounts, holder_name, user_rules, custom_rules):
     for t in txs:
         if t['id'] in manual:
             t['manualInternal'] = manual[t['id']]
-        elif person_key(t['description']) in por_persona:
-            t['manualInternal'] = por_persona[person_key(t['description'])]
-    mark_internal(txs, holder_name)
-    mark_duplicates(txs, user_rules.get('__dup') or {})
+        elif clave_persona(t['description']) in por_persona:
+            t['manualInternal'] = por_persona[clave_persona(t['description'])]
+    marcar_internos(txs, holder_name)
+    marcar_repetidos(txs, user_rules.get('__dup') or {})
     una = user_rules.get('__tx') or {}
     for t in txs:
-        t.update(classify(t, user_rules, custom_rules))
-        t['comercio'] = merchant(t['description'])['name']
+        t.update(clasificar(t, user_rules, custom_rules))
+        t['comercio'] = datos_comercio(t['description'])['name']
         if una.get(t['id']):
             t.update(scope=una[t['id']], reason='corregido por ti', source='user', review=False)
         if t.get('dupOf'):
             t['review'] = True
         if t['internal']:
             t['review'] = False
-        t['category'] = category(t['scope'], t['amount'])
+        t['category'] = categoria_de(t['scope'], t['amount'])
     return txs
 
 
-def merge_rows(existing, incoming):
+def unir_filas(existing, incoming):
     """Une filas nuevas a una cuenta, sin duplicados (misma fecha, glosa, monto y orden en el día)."""
     def base(r):
-        return f"{r['date']}|{strip(r['description'])}|{r['amount']}"
+        return f"{r['date']}|{normalizar(r['description'])}|{r['amount']}"
 
     cuenta, llaves = {}, set()
     for r in existing:

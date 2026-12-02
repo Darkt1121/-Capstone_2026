@@ -1,14 +1,12 @@
 """Servicios externos: Fintoc (banco) y Groq (asistente).
 
-Se usan con urllib, que viene con Python. Las llaves salen de la configuración del servidor.
+Se usan con requests. Las llaves salen de la configuración del servidor.
 """
 
 import json
 import re
-import urllib.error
-import urllib.parse
-import urllib.request
 
+import requests
 from django.conf import settings
 
 _PATRON_SECRETO = re.compile(r'\b(?:sk|pk|gsk|link)_[A-Za-z0-9_.-]+|\bBearer\s+[A-Za-z0-9_.-]+', re.IGNORECASE)
@@ -36,20 +34,14 @@ class ErrorExterno(Exception):
         self.status = status
 
 
-def _pedir(metodo, url, headers=None, body=None, timeout=30):
-    datos = json.dumps(body).encode('utf-8') if body is not None else None
-    # Groq rechaza la identificación por defecto de Python ("Python-urllib"); se manda una propia.
-    req = urllib.request.Request(url, data=datos, method=metodo, headers={'User-Agent': 'FinFlow/1.0', **(headers or {})})
+def _pedir(metodo, url, headers=None, body=None, query=None, timeout=30):
+    """Devuelve (código HTTP, JSON de la respuesta o None). Los errores de red los lanza requests."""
+    r = requests.request(metodo, url, headers={'User-Agent': 'FinFlow/1.0', **(headers or {})}, json=body, params=query,
+                         timeout=timeout)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            texto = r.read().decode('utf-8')
-            return r.status, (json.loads(texto) if texto else None)
-    except urllib.error.HTTPError as e:
-        texto = e.read().decode('utf-8', 'replace')
-        try:
-            return e.code, json.loads(texto) if texto else None
-        except ValueError:
-            return e.code, None
+        return r.status_code, (r.json() if r.content else None)
+    except ValueError:
+        return r.status_code, None
 
 
 # ---------- Fintoc ----------
@@ -61,12 +53,10 @@ def fintoc_activo():
 
 
 def fintoc(metodo, ruta, query=None, body=None):
-    url = settings.FINTOC_API + ruta
-    if query:
-        url += '?' + urllib.parse.urlencode({k: v for k, v in query.items() if v is not None})
     try:
-        status, j = _pedir(metodo, url, headers={'Authorization': settings.FINTOC_SECRET_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json'}, body=body)
-    except (urllib.error.URLError, TimeoutError):
+        status, j = _pedir(metodo, settings.FINTOC_API + ruta, headers={'Authorization': settings.FINTOC_SECRET_KEY, 'Accept': 'application/json'},
+                           body=body, query=query)
+    except requests.RequestException:
         raise ErrorExterno(503, 'No pudimos conectar con Fintoc. Inténtalo de nuevo.')
     if status in (401, 403):
         raise ErrorExterno(503, 'La conexión directa con Fintoc no tiene llaves válidas configuradas en el servidor.')
@@ -132,13 +122,13 @@ def preguntar_groq(pregunta, resumen, historia):
     cuerpo = {**cuerpo_base, 'reasoning_effort': 'low'} if 'gpt-oss' in settings.GROQ_MODEL else cuerpo_base
     try:
         status, j = _pedir('POST', 'https://api.groq.com/openai/v1/chat/completions',
-                           headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY, 'Content-Type': 'application/json'},
+                           headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY},
                            body=cuerpo, timeout=60)
         if status == 400 and 'reasoning_effort' in cuerpo:
             status, j = _pedir('POST', 'https://api.groq.com/openai/v1/chat/completions',
-                               headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY, 'Content-Type': 'application/json'},
+                               headers={'Authorization': 'Bearer ' + settings.GROQ_API_KEY},
                                body=cuerpo_base, timeout=60)
-    except (urllib.error.URLError, TimeoutError):
+    except requests.RequestException:
         raise ErrorExterno(503, 'No pudimos conectar con el asistente. Revisa tu conexión e inténtalo de nuevo.')
     if status == 429:
         raise ErrorExterno(429, 'El asistente llegó a su límite gratuito. Prueba en un rato.')

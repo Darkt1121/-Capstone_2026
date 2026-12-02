@@ -2,8 +2,8 @@
 
 import math
 
-from .clasificacion import counterparty_key
-from .util import add_days, diff_days, js_round, month_key, mulberry32
+from .clasificacion import clave_contraparte
+from .util import sumar_dias, dias_entre, redondear_js, clave_mes, mulberry32
 
 NAN = float('nan')
 
@@ -16,18 +16,18 @@ def _desviacion(valores, media):
     return math.sqrt(sum((v - media) ** 2 for v in valores) / len(valores))
 
 
-def recurring(txs):
+def pagos_recurrentes(txs):
     """Movimientos que se repiten cada mes (≥3 meses, monto parecido, día parecido)."""
     groups = {}
-    all_months = len({month_key(t['date']) for t in txs})
+    all_months = len({clave_mes(t['date']) for t in txs})
     for t in txs:
         if t['internal']:
             continue
-        k = counterparty_key(t['description']) + ('+' if t['amount'] > 0 else '-')
+        k = clave_contraparte(t['description']) + ('+' if t['amount'] > 0 else '-')
         groups.setdefault(k, []).append(t)
     out = []
     for k, lista in groups.items():
-        months = {month_key(t['date']) for t in lista}
+        months = {clave_mes(t['date']) for t in lista}
         if len(months) < 3 or len(months) < all_months * 0.75 or len(lista) > len(months) + 1:
             continue
         amts = [abs(t['amount']) for t in lista]
@@ -45,17 +45,17 @@ def recurring(txs):
         diff = last - prev_mean
         change = None
         if _dividir(prev_sd, prev_mean) <= 0.02 and abs(diff) >= 500 and _dividir(abs(diff), prev_mean) >= 0.05:
-            change = {'prev': js_round(prev_mean), 'last': last, 'pct': js_round(diff / prev_mean * 100)}
-        out.append({'key': k, 'name': counterparty_key(lista[0]['description']), 'sign': 1 if lista[0]['amount'] > 0 else -1,
-                    'amount': last if change else js_round(mean), 'day': day, 'change': change, 'scope': lista[0]['scope'],
+            change = {'prev': redondear_js(prev_mean), 'last': last, 'pct': redondear_js(diff / prev_mean * 100)}
+        out.append({'key': k, 'name': clave_contraparte(lista[0]['description']), 'sign': 1 if lista[0]['amount'] > 0 else -1,
+                    'amount': last if change else redondear_js(mean), 'day': day, 'change': change, 'scope': lista[0]['scope'],
                     'months': len(months), 'ids': {t['id'] for t in lista}})
     return out
 
 
-def quantile(ordenados, q):
+def cuantil(ordenados, q):
     pos = (len(ordenados) - 1) * q
     lo, hi = math.floor(pos), math.ceil(pos)
-    return js_round(ordenados[lo] + (ordenados[hi] - ordenados[lo]) * (pos - lo))
+    return redondear_js(ordenados[lo] + (ordenados[hi] - ordenados[lo]) * (pos - lo))
 
 
 def peor_semana(points):
@@ -73,14 +73,14 @@ def alerta(enough, peor, minimum, daily_personal):
             'belowOf20': max(1, peor['belowOf20']), 'daysCovered': max(0, math.floor(peor['p50'] / daily_personal))}
 
 
-def project(txs, start_balance, today, minimum, seed=None):
+def proyectar(txs, start_balance, today, minimum, seed=None):
     """Proyección a 4 semanas: saldo de hoy + movimientos fijos en su fecha + el resto proyectado por semana.
     Para el rango se repite el cálculo 200 veces con la variación real de la historia."""
     weeks = 4
     hist = [t for t in txs if not t['internal'] and t['date'] <= today]
     first = hist[0]['date'] if hist else today
-    history_days = diff_days(first, today)
-    rec = recurring(hist)
+    history_days = dias_entre(first, today)
+    rec = pagos_recurrentes(hist)
     rec_ids = set().union(*(r['ids'] for r in rec)) if rec else set()
 
     # Flujo semanal no recurrente, semanas completas hacia atrás desde hoy.
@@ -89,7 +89,7 @@ def project(txs, start_balance, today, minimum, seed=None):
     for t in hist:
         if t['id'] in rec_ids:
             continue
-        w = diff_days(t['date'], today) // 7
+        w = dias_entre(t['date'], today) // 7
         if w < n_weeks:
             weekly[n_weeks - 1 - w] += t['amount']
     # Holt: nivel + tendencia (alpha 0.3, beta 0.05).
@@ -104,7 +104,7 @@ def project(txs, start_balance, today, minimum, seed=None):
     # Recurrentes que caen en las próximas 4 semanas.
     upcoming = []
     for d in range(1, weeks * 7 + 1):
-        fecha = add_days(today, d)
+        fecha = sumar_dias(today, d)
         dom = int(fecha[8:10])
         for r in rec:
             if r['day'] == dom:
@@ -130,13 +130,13 @@ def project(txs, start_balance, today, minimum, seed=None):
     for w in range(weeks):
         vals = sorted(p[w] for p in paths)
         below = sum(1 for v in vals if v < minimum) / sims
-        points.append({'week': w + 1, 'end': add_days(today, (w + 1) * 7), 'start': add_days(today, w * 7 + 1),
-                       'p10': quantile(vals, 0.1), 'p50': quantile(vals, 0.5), 'p90': quantile(vals, 0.9),
-                       'below': below, 'belowOf20': js_round(below * 20)})
+        points.append({'week': w + 1, 'end': sumar_dias(today, (w + 1) * 7), 'start': sumar_dias(today, w * 7 + 1),
+                       'p10': cuantil(vals, 0.1), 'p50': cuantil(vals, 0.5), 'p90': cuantil(vals, 0.9),
+                       'below': below, 'belowOf20': redondear_js(below * 20)})
     # Gasto personal diario promedio (últimos 90 días) para expresar "días cubiertos".
-    since = add_days(today, -90)
+    since = sumar_dias(today, -90)
     personal_spend = sum(-t['amount'] for t in hist if t['date'] > since and t['scope'] == 'personal' and t['amount'] < 0)
-    daily_personal = max(1, js_round(personal_spend / 90))
+    daily_personal = max(1, redondear_js(personal_spend / 90))
     return {'today': today, 'startBalance': start_balance, 'minimum': minimum, 'enough': enough, 'historyDays': history_days,
             'points': points, 'upcoming': upcoming, 'recurring': rec, 'dailyPersonal': daily_personal,
             'alert': alerta(enough, peor_semana(points), minimum, daily_personal)}

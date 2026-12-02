@@ -1,7 +1,9 @@
 """Pantallas: cada página abre, cada usuario ve solo lo suyo, subir una cartola funciona, las correcciones se
 guardan y el usuario de ejemplo solo puede mirar."""
 
+import tempfile
 from pathlib import Path
+from unittest import mock
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -23,7 +25,8 @@ def cartola(nombre='ejemplo-cuentarut.csv'):
     return SimpleUploadedFile(nombre, (FIXTURES / nombre).read_bytes(), content_type='text/csv')
 
 
-@override_settings(GROQ_API_KEY='')   # el asistente responde con el motor local (no sale a internet)
+# Las boletas van a una carpeta temporal.
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='finflow-pruebas-'))
 class VistasTest(TestCase):
     def setUp(self):
         cache.clear()
@@ -126,9 +129,14 @@ class VistasTest(TestCase):
         self.c.post(f'/movimientos/{tx}/boleta/', {'archivo': SimpleUploadedFile('b.pdf', b'%PDF-1.4 hola')})
         b = Boleta.objects.get(usuario=self.u)
         self.assertEqual((b.movimiento, b.tipo), (tx, 'application/pdf'))
-        self.assertEqual(self.c.get(f'/boletas/{b.id}/').content, b'%PDF-1.4 hola')
+        self.assertEqual(b''.join(self.c.get(f'/boletas/{b.id}/').streaming_content), b'%PDF-1.4 hola')
+        ruta = Path(b.archivo.path)
+        self.assertTrue(ruta.exists())
         self.c.post(f'/movimientos/{tx}/boleta/', {'archivo': SimpleUploadedFile('b.exe', b'MZ...')})
         self.assertEqual(Boleta.objects.filter(usuario=self.u).count(), 1)   # solo PDF, JPG o PNG
+        self.c.post(f'/boletas/{b.id}/quitar/')
+        self.assertFalse(Boleta.objects.filter(usuario=self.u).exists())
+        self.assertFalse(ruta.exists())   # el archivo se borra con la boleta
 
     def test_avisos_quedan_en_notificaciones(self):
         self.subir()
@@ -137,19 +145,26 @@ class VistasTest(TestCase):
         self.c.get('/notificaciones/')
         self.assertFalse(Notificacion.objects.filter(usuario=self.u, leida=False).exists())
 
+    @override_settings(GROQ_API_KEY='llave-de-prueba')
     def test_asistente_responde_y_aplica_la_accion(self):
         self.subir()
         self.assertNotContains(self.c.get('/plan/'), 'id="chat"')   # el panel parte cerrado
-        r = self.c.post('/asistente/preguntar/', {'pregunta': 'Pon un presupuesto de $100.000 en supermercado', 'next': '/plan/'})
+        with mock.patch('integraciones.externos.preguntar_groq', return_value='Listo, **$100.000** al mes.') as groq:
+            r = self.c.post('/asistente/preguntar/', {'pregunta': 'Pon un presupuesto de $100.000 en supermercado', 'next': '/plan/'})
         self.assertRedirects(r, '/plan/')   # sigue en la misma pantalla, con el panel al costado
-        msgs = self.c.session['asistente']
-        self.assertEqual(msgs[-1]['accion']['tipo'], 'presupuesto')
-        self.assertContains(self.c.get('/plan/'), 'Guardar tope de $100.000')
-        self.c.post('/asistente/aplicar/1/')
+        self.assertEqual(groq.call_count, 1)
+        pagina = self.c.get('/plan/')
+        self.assertContains(pagina, 'Guardar tope de $100.000')
+        self.assertContains(pagina, '<strong><span class="num">$100.000</span></strong>')   # la respuesta de la IA con formato
+        self.c.post('/asistente/aplicar/1/', {'next': '/plan/'})
         self.assertEqual(Presupuesto.objects.get(usuario=self.u).monto, 100000)
-        self.assertTrue(self.c.session['asistente'][1]['accion']['aplicada'])
         self.c.post('/asistente/panel/', {'next': '/plan/'})   # cerrar el panel
         self.assertNotContains(self.c.get('/plan/'), 'id="chat"')
+
+    @override_settings(GROQ_API_KEY='')
+    def test_sin_llave_de_groq_no_hay_asistente(self):
+        self.subir()
+        self.assertNotContains(self.c.get('/inicio/'), 'Pregúntale a FinFlow')
 
     def test_next_externo_no_se_usa(self):
         self.subir()

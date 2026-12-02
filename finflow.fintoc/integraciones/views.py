@@ -1,7 +1,5 @@
-"""Asistente (página con formulario; la conversación queda en la sesión) y conexión con el banco por Fintoc.
-
-Las llaves de Fintoc y de Groq y el link_token del banco nunca salen del servidor.
-"""
+"""Asistente (Groq, panel al costado de cada pantalla) y conexión con el banco por Fintoc. Las llaves de
+Fintoc y de Groq y el link_token del banco nunca salen del servidor."""
 
 import re
 from datetime import date, timedelta
@@ -18,18 +16,23 @@ from django.views.decorators.http import require_POST
 from finanzas.models import Ajustes, ConexionBancaria, MetaAhorro, Presupuesto
 from finanzas.navegacion import AVISO_DEMO, con_datos, es_demo, sin_demo, sit_de
 from finanzas.servicios.importar import importar_fintoc
-from finanzas.servicios.util import fmt, strip
-from finanzas.views import volver
+from finanzas.servicios.util import formato_pesos
+from finanzas.views.comun import volver
 from usuarios import limites
 
 from . import asistente as fin
 from . import externos
 
-HISTORIA = 'asistente'   # llave de la conversación en la sesión
+DIAS_FINTOC = 90   # historia que se trae del banco (con un año, las cuentas de prueba tardaban minutos)
+
+
+# ---------- asistente (Groq) ----------
+
+HISTORIA = 'asistente'          # conversación guardada en la sesión
+PANEL = 'asistente_abierto'     # si el panel del asistente está abierto
 MAX_MENSAJES = 16
+NO_DISPONIBLE = 'El asistente no está disponible en este momento. Inténtalo de nuevo en un rato.'
 
-
-# ---------- asistente ----------
 
 def _linea_rica(s):
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
@@ -37,7 +40,7 @@ def _linea_rica(s):
 
 
 def formato(texto):
-    """Respuesta del asistente en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- "."""
+    """Respuesta de la IA en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- "."""
     html, en_lista = '', False
     for ln in (l.strip() for l in re.split(r'\n+', escape(str(texto or '').strip()))):
         if not ln:
@@ -56,52 +59,14 @@ def formato(texto):
     return mark_safe(html + ('</ul>' if en_lista else ''))
 
 
-def _atajos(pregunta, respuesta, modo):
-    """Accesos a otras pantallas al pie de cada respuesta (hasta 2)."""
-    txt = strip(f'{pregunta} {respuesta}')
-    out = []
-
-    def agregar(destino, texto, filtro=''):
-        if len(out) < 2 and not any(a['destino'] == destino and a['filtro'] == filtro for a in out):
-            out.append({'destino': destino, 'texto': texto, 'filtro': filtro})
-
-    if re.search(r'PROYECCION|MINIMO|SEMANA|ALERTA|RANGO|ARRIENDO', txt):
-        agregar('proyeccion', 'Ver Proyección →')
-    if re.search(r'PRESUPUESTO|TOPE|META|AHORR|REGLA', txt):
-        agregar('plan', 'Ir a Plan →')
-    if modo != 'personal' and re.search(r'NEGOCIO|UTILIDAD|OPERACIONAL|TRASPASO|SII', txt):
-        agregar('reporte', 'Abrir Reporte →')
-    if re.search(r'REVISAR|DUPLICADO|REPETIDO', txt):
-        agregar('movimientos', 'Revisar movimientos →', 'revisar')
-    if re.search(r'SUPERMERCADO|CATEGORIA|GASTE|COBRO|TRASPASO', txt):
-        agregar('movimientos', 'Ver Movimientos →')
-    return out
-
-
-PANEL = 'asistente_abierto'   # si el panel del asistente está abierto (se recuerda en la sesión)
-
-
-def datos_panel(request, sit, pantalla):
+def datos_panel(request, sit):
     """Lo que muestra el panel del asistente al costado de cada pantalla."""
     msgs = request.session.get(HISTORIA, [])
-    vistas = {strip(m['texto']) for m in msgs if m['rol'] == 'usuario'}
-    ideas = fin.sugerencias(sit, pantalla)
     for i, m in enumerate(msgs):
         if m['rol'] == 'asistente':
-            anterior = msgs[i - 1]['texto'] if i and msgs[i - 1]['rol'] == 'usuario' else ''
             m['html'] = formato(m['texto'])
-            m['atajos'] = _atajos(anterior, m['texto'], sit['modo'])
             m['idx'] = i
-    return {'msgs': msgs, 'ideas': ideas, 'restantes': [q for q in ideas if strip(q) not in vistas],
-            'insight': None if msgs else fin.insight_del_dia(sit), 'ia': bool(settings.GROQ_API_KEY),
-            'nombre': (sit['estado']['holder'] or request.user.nombre or 'hola').split(' ')[0]}
-
-
-@login_required
-def asistente(request):
-    """Abre el panel del asistente (queda al costado de la pantalla en la que estás)."""
-    request.session[PANEL] = True
-    return redirect('inicio')
+    return {'msgs': msgs, 'nombre': (sit['estado']['holder'] or request.user.nombre or 'hola').split(' ')[0]}
 
 
 @require_POST
@@ -128,18 +93,13 @@ def preguntar(request):
     sit = sit_de(request)
     msgs = request.session.get(HISTORIA, [])
     historia = [{'role': 'assistant' if m['rol'] == 'asistente' else 'user', 'content': m['texto'][:1500]} for m in msgs[-6:]]
-    resumen = fin.resumen_para_ia(sit, request.POST.get('desde', 'inicio'))
-    accion = fin.detectar_propuesta_accion(pregunta, sit)
-    respuesta, en_vivo = None, False
-    if settings.GROQ_API_KEY:
-        try:
-            respuesta, en_vivo = externos.preguntar_groq(pregunta, resumen, historia), True
-        except externos.ErrorExterno:
-            respuesta = None   # si la IA falla, responde el motor local
-    if respuesta is None:
-        respuesta = fin.respuesta_local(pregunta, resumen, sit)
+    try:
+        respuesta = externos.preguntar_groq(pregunta, fin.resumen_para_ia(sit, request.POST.get('desde', 'inicio')), historia)
+    except externos.ErrorExterno:
+        respuesta = NO_DISPONIBLE
+    accion = fin.detectar_propuesta_accion(pregunta, sit) if respuesta != NO_DISPONIBLE else None
     msgs = msgs + [{'rol': 'usuario', 'texto': pregunta},
-                   {'rol': 'asistente', 'texto': respuesta, 'en_vivo': en_vivo, **({'accion': accion} if accion else {})}]
+                   {'rol': 'asistente', 'texto': respuesta, **({'accion': accion} if accion else {})}]
     request.session[HISTORIA] = msgs[-MAX_MENSAJES:]
     return volver(request)
 
@@ -161,14 +121,15 @@ def aplicar(request, idx):
     u = request.user
     if a['tipo'] == 'minimo':
         Ajustes.objects.update_or_create(usuario=u, defaults={'saldo_minimo': a['monto']})
-        messages.success(request, f"Tu saldo mínimo protegido quedó en {fmt(a['monto'])}.")
+        messages.success(request, f"Tu saldo mínimo protegido quedó en {formato_pesos(a['monto'])}.")
     elif a['tipo'] == 'presupuesto':
         Presupuesto.objects.update_or_create(usuario=u, categoria=a['categoria'], defaults={'monto': a['monto']})
-        messages.success(request, f"Tope mensual de {fmt(a['monto'])} activado para {a['categoria']}.")
+        messages.success(request, f"Tope mensual de {formato_pesos(a['monto'])} activado para {a['categoria']}.")
     elif a['tipo'] == 'meta':
         if MetaAhorro.objects.filter(usuario=u).count() < 20:
-            MetaAhorro.objects.create(usuario=u, nombre=a['nombre'], monto=a['monto'], fecha=date.fromisoformat(a['fecha']), aporte=a['aporte'], ahorrado=0)
-        messages.success(request, f"Se agregó \"{a['nombre']}\" ({fmt(a['monto'])}) a tu Plan.")
+            MetaAhorro.objects.create(usuario=u, nombre=a['nombre'], monto=a['monto'], fecha=date.fromisoformat(a['fecha']),
+                                      aporte=a['aporte'], ahorrado=0)
+        messages.success(request, f"Se agregó \"{a['nombre']}\" ({formato_pesos(a['monto'])}) a tu Plan.")
     a['aplicada'] = True
     request.session[HISTORIA] = msgs
     return volver(request)
@@ -248,11 +209,11 @@ def fintoc_desvincular(request):
 
 
 def _sincronizar(usuario):
-    """Trae cuentas y movimientos del último año (solo cuentas en pesos) y los guarda."""
+    """Trae cuentas y movimientos de los últimos 90 días (solo cuentas en pesos) y los guarda."""
     con = ConexionBancaria.objects.filter(usuario=usuario).first()
     if not con:
         raise ValueError('Aún no has conectado tu banco.')
-    desde = (date.today() - timedelta(days=365)).isoformat()
+    desde = (date.today() - timedelta(days=DIAS_FINTOC)).isoformat()
     cuentas = []
     for a in externos.fintoc('GET', '/accounts', query={'link_token': con.link_token}):
         if str(a.get('currency')).upper() != 'CLP':

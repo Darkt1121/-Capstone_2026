@@ -3,24 +3,24 @@ y el simulador "¿Qué pasa si…?" sobre la proyección."""
 
 import math
 
-from .plan import budget_status, month_summary
-from .proyeccion import alerta, peor_semana, project
-from .util import add_days, diff_days, fmt, js_round, month_key, month_name, short_date
+from .plan import estado_presupuestos, resumen_mes
+from .proyeccion import alerta, peor_semana, proyectar
+from .util import sumar_dias, dias_entre, formato_pesos, redondear_js, clave_mes, nombre_mes, fecha_corta
 
 TASA_SII_2026 = 0.1525   # retención de honorarios en Chile 2026 (Ley 21.133)
 SIN_SIMULACION = {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}
 
 
-def calc_salud(d, presupuestos, modo):
+def calcular_salud(d, presupuestos, modo):
     """Puntaje de salud financiera (0-100), días de autonomía y la acción recomendada.
     "presupuestos" son los topes del usuario y "modo" es 'negocio' o 'personal'."""
     p, m = d['proj'], d['month']
-    desde90 = add_days(d['today'], -90)
+    desde90 = sumar_dias(d['today'], -90)
     hist = [t for t in d['txs'] if not t['internal'] and not t.get('dup') and t['date'] <= d['today']]
     primera = hist[0]['date'] if hist else d['today']
-    ventana = max(15, min(90, diff_days(primera, d['today']) or 30))
+    ventana = max(15, min(90, dias_entre(primera, d['today']) or 30))
     salidas90 = sum(-t['amount'] for t in hist if t['amount'] < 0 and t['date'] > desde90)
-    quema_diaria = max(1, js_round(salidas90 / ventana))
+    quema_diaria = max(1, redondear_js(salidas90 / ventana))
     dias_total = max(0, math.floor(d['total'] / quema_diaria))
     dias_sobre_minimo = max(0, math.floor(max(0, d['total'] - p['minimum']) / quema_diaria))
 
@@ -32,7 +32,7 @@ def calc_salud(d, presupuestos, modo):
         p_liquidez = 21 if p['alert']['amount'] >= p['minimum'] * 0.85 and p['alert']['belowOf20'] <= 8 else 11
 
     # Pilar 2: control de presupuestos del mes (0-25)
-    pres = budget_status(presupuestos, d['txs'], month_key(d['today']))
+    pres = estado_presupuestos(presupuestos, d['txs'], clave_mes(d['today']))
     p_pres = 19
     if pres:
         p_pres = 25
@@ -71,7 +71,7 @@ def calc_salud(d, presupuestos, modo):
     accion = {'texto': 'Tu caja está equilibrada. Puedes definir una nueva meta de ahorro.', 'act': 'tab', 'tab': 'plan', 'btn': 'Ver metas →'}
     if p['alert']:
         falta = max(1000, math.ceil((p['minimum'] - p['alert']['amount']) / 28 / 500) * 500)
-        accion = {'texto': f"Riesgo semana del {short_date(p['alert']['start'])}: prueba ahorrar ~{fmt(falta)}/día en el simulador.",
+        accion = {'texto': f"Riesgo semana del {fecha_corta(p['alert']['start'])}: prueba ahorrar ~{formato_pesos(falta)}/día en el simulador.",
                   'act': 'open-sim', 'tab': '', 'btn': 'Simular solución ↓'}
     elif pasados:
         accion = {'texto': f"Superaste el presupuesto de {pasados[0]['categoria']} este mes.", 'act': 'tab', 'tab': 'plan', 'btn': 'Ajustar tope →'}
@@ -83,21 +83,21 @@ def calc_salud(d, presupuestos, modo):
             'quemaDiaria': quema_diaria, 'porRevisar': por_revisar, 'accion': accion}
 
 
-def calc_sii(d, retenido):
+def calcular_sii(d, retenido):
     """Bolsillo SII. Si el mes en curso aún no tiene cobros del negocio, usa el último mes cerrado.
     "retenido": la empresa ya retuvo el 15,25 % (si no, hay que apartarlo para pagarlo en el F29)."""
-    ym_hoy = month_key(d['today'])
-    actual = month_summary(d['txs'], ym_hoy)
+    ym_hoy = clave_mes(d['today'])
+    actual = resumen_mes(d['txs'], ym_hoy)
     usar_actual = actual['ingreso_negocio'] > 0
     ref = actual if usar_actual else d['month']
     ym_ref = ym_hoy if usar_actual else d['ym']
     ingreso = ref['ingreso_negocio']
-    comun = {'ym': ym_ref, 'mesNombre': month_name(ym_ref), 'retenido': bool(retenido), 'ingresoBanco': ingreso,
+    comun = {'ym': ym_ref, 'mesNombre': nombre_mes(ym_ref), 'retenido': bool(retenido), 'ingresoBanco': ingreso,
              'gastoOperacional': ref['gasto_operacional'], 'utilidadBruta': ref['utilidad']}
     if retenido:
-        bruto = js_round(ingreso / (1 - TASA_SII_2026)) if ingreso else 0
+        bruto = redondear_js(ingreso / (1 - TASA_SII_2026)) if ingreso else 0
         return {**comun, 'brutoEstimado': bruto, 'montoSII': bruto - ingreso, 'utilidadLiquida': ref['utilidad']}
-    reserva = js_round(ingreso * TASA_SII_2026)
+    reserva = redondear_js(ingreso * TASA_SII_2026)
     return {**comun, 'brutoEstimado': ingreso, 'montoSII': reserva, 'utilidadLiquida': ref['utilidad'] - reserva}
 
 
@@ -105,14 +105,14 @@ def hay_simulacion(sim):
     return bool(sim) and any(sim.get(k, 0) != 0 for k in SIN_SIMULACION)
 
 
-def simulate_data(d, sim, minimum):
+def simular_escenario(d, sim, minimum):
     """Escenario "¿Qué pasa si…?": un ingreso extra, un gasto hoy y un cambio en el gasto diario.
     "sim" tiene extraIncome, extraExpense y dailyDelta. Devuelve los datos con la proyección simulada."""
     if not hay_simulacion(sim):
         return d
     inc, exp, day = sim.get('extraIncome', 0), sim.get('extraExpense', 0), sim.get('dailyDelta', 0)
     start_sim = d['total'] - exp
-    base = project(d['txs'], start_sim, d['today'], minimum)
+    base = proyectar(d['txs'], start_sim, d['today'], minimum)
     points = []
     for idx, pt in enumerate(base['points']):
         delta = inc + (idx + 1) * 7 * day
@@ -120,10 +120,10 @@ def simulate_data(d, sim, minimum):
         below20 = 0
         if p50 < minimum:
             span = max(1, p90 - p50)
-            below20 = min(20, max(10, js_round(10 + (minimum - p50) / span * 8)))
+            below20 = min(20, max(10, redondear_js(10 + (minimum - p50) / span * 8)))
         elif p10 < minimum:
             span = max(1, p50 - p10)
-            below20 = max(1, min(9, js_round((minimum - p10) / span * 8)))
+            below20 = max(1, min(9, redondear_js((minimum - p10) / span * 8)))
         points.append({**pt, 'p10': p10, 'p50': p50, 'p90': p90, 'below': below20 / 20, 'belowOf20': below20})
     proj = {**base, 'startBalance': start_sim, 'points': points,
             'alert': alerta(base['enough'], peor_semana(points), minimum, base['dailyPersonal'])}

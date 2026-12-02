@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.test import SimpleTestCase
 
-from finanzas.lectores import ErrorCartola, PideClave, leer_cartola, parse_amount, parse_date, parse_pdf_statement, parse_statement
+from finanzas.lectores import ErrorCartola, PideClave, leer_cartola, leer_monto, leer_fecha, leer_pdf_cartola, leer_tabla
 from finanzas.lectores.pdf import texto_de_pdf
 
 from .oraculo import normal, oraculo
@@ -28,17 +28,17 @@ class IgualQueLaPaginaTest(SimpleTestCase):
                     self.assertEqual(e.exception.code, caso['code'])
 
     def test_montos(self):
-        self.revisar(parse_amount, [(c['entrada'], c) for c in oraculo()['lectores']['montos']])
+        self.revisar(leer_monto, [(c['entrada'], c) for c in oraculo()['lectores']['montos']])
 
     def test_fechas(self):
-        self.revisar(parse_date, [(c['entrada'], c) for c in oraculo()['lectores']['fechas']])
+        self.revisar(leer_fecha, [(c['entrada'], c) for c in oraculo()['lectores']['fechas']])
 
     def test_csv(self):
         lect = oraculo()['lectores']
-        self.revisar(parse_statement, list(lect['csv'].items()) + list(lect['csv_malos'].items()))
+        self.revisar(leer_tabla, list(lect['csv'].items()) + list(lect['csv_malos'].items()))
 
     def test_texto_de_pdf(self):
-        self.revisar(parse_pdf_statement, list(oraculo()['lectores']['pdf'].items()))
+        self.revisar(leer_pdf_cartola, list(oraculo()['lectores']['pdf'].items()))
 
 
 def pdf_simple(lineas):

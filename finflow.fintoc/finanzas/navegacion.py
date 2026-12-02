@@ -61,7 +61,7 @@ def simulacion(request):
 
 
 def sit_de(request):
-    """La situación del usuario. Se calcula una sola vez por petición (la usan la vista y el panel del asistente)."""
+    """La situación del usuario. Se calcula una sola vez por petición (la pueden pedir varias partes de una misma vista)."""
     if not getattr(request, '_sit', None):
         demo = es_demo(request.user)
         request._sit = situacion(request.user, sii_retenido=request.session.get('sii_retenido', False), ejemplo=demo,

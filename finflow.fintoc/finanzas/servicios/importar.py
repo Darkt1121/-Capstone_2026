@@ -6,7 +6,7 @@ from datetime import date
 
 from django.db import transaction
 
-from .movimientos import merge_rows
+from .movimientos import unir_filas
 
 MAX_CUENTAS = 3
 NOMBRE_CORTO = {'BancoEstado CuentaRUT': 'CuentaRUT', 'Otro banco': 'Otra cuenta'}
@@ -39,7 +39,7 @@ def importar_cartola(usuario, banco, leida):
     nombre = NOMBRE_CORTO.get(banco, banco)
     cuenta = Cuenta.objects.filter(usuario=usuario, banco=banco).first()
     if cuenta:
-        m = merge_rows(filas_de(cuenta), leida['rows'])
+        m = unir_filas(filas_de(cuenta), leida['rows'])
         _guardar_filas(cuenta, m['rows'])
         nuevos, repetidos = m['added'], m['duplicates']
     else:
@@ -60,12 +60,12 @@ def importar_fintoc(usuario, cuentas_banco):
 
     usables = [a for a in cuentas_banco if a['rows']]
     if not usables:
-        raise ValueError('Tu banco no devolvió movimientos en el último año.')
+        raise ValueError('Tu banco no devolvió movimientos en los últimos 90 días.')
     nuevos = repetidos = 0
     for fa in usables:
         cuenta = Cuenta.objects.filter(usuario=usuario, clave=fa['id']).first()
         if cuenta:
-            m = merge_rows(filas_de(cuenta), fa['rows'])
+            m = unir_filas(filas_de(cuenta), fa['rows'])
             filas = m['rows']
             nuevos += m['added']
             repetidos += m['duplicates']

@@ -27,13 +27,16 @@ services:
       DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,192.168.1.92"
       DJANGO_CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://192.168.1.92:3000"
     ports:
-      - "0.0.0.0:3000:3000"
+      - "3000:3000"   # por IPv4 e IPv6 ("localhost" en Windows prueba IPv6 primero); también desde el celular en la misma red
     volumes:
       # El código se monta desde el computador: los cambios se ven sin reconstruir la imagen.
       - .:/app
+      # Las boletas adjuntas quedan en su propio volumen (no en la carpeta del proyecto).
+      - boletas:/app/media
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   datos_db:
+  boletas:

@@ -125,6 +125,14 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# Boletas adjuntas: archivos en MEDIA_ROOT (en Docker, el volumen "boletas"). No se publican: las sirve una vista solo a su dueño.
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
+
+# Caché en memoria: 'default' para los límites de intentos y 'calculos' para la clasificación y la proyección
+# ya hechas (finanzas/servicios/situacion.py).
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+          'calculos': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'TIMEOUT': 3600, 'OPTIONS': {'MAX_ENTRIES': 50}}}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Servicios externos (las claves quedan solo en el servidor).

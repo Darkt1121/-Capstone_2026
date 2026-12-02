@@ -2,6 +2,7 @@
 recuperar la contraseña) de que lo abusen con un script."""
 
 from django.core.cache import cache
+from django_ratelimit.core import is_ratelimited
 
 MAX_INTENTOS = 5          # contraseñas malas seguidas para un mismo correo y dirección
 BLOQUEO = 15 * 60         # segundos que dura el bloqueo
@@ -16,14 +17,12 @@ def direccion(request):
 
 
 def limitar(request, accion, maximo, segundos, mensaje):
-    """Cuenta cuántas veces se usó una acción desde la misma dirección y corta al pasar el máximo."""
-    llave = f'limite:{accion}:{direccion(request)}'
-    usos = cache.get(llave, 0)
-    if usos >= maximo:
+    """Cuenta cuántas veces se usó una acción desde la misma dirección (django-ratelimit) y corta al pasar el máximo."""
+    if is_ratelimited(request, group=accion, key='ip', rate=f'{maximo}/{segundos}s', increment=True):
         raise Limite(mensaje)
-    cache.set(llave, usos + 1, segundos)
 
 
+# Contraseñas malas al entrar: se cuentan solo los fallos y el contador se borra al entrar bien.
 def bloqueado(llave):
     return cache.get(llave, 0) >= MAX_INTENTOS
 

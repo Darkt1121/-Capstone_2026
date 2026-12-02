@@ -2,13 +2,13 @@
 
 import re
 
-from .traspasos import TRANSFER
-from .util import strip, title_case
+from .traspasos import TRASPASO
+from .util import normalizar, tipo_titulo
 
 A = re.A   # \b y \d como en JavaScript (solo letras y números sin tilde)
 
 # (regex sobre la glosa, ámbito, motivo)
-RULES = [
+REGLAS_BASE = [
     (re.compile(r'ARRIENDO DEPTO|ARRIENDO CASA|DIVIDENDO', A), 'personal', 'arriendo de vivienda'),
     (re.compile(r'LIDER|JUMBO|SANTA ?ISABEL|UNIMARC|TOTTUS|ACUENTA', A), 'personal', 'supermercado'),
     (re.compile(r'ZARA|FALABELLA|RIPLEY|PARIS|SODIMAC|EASY|H&M|MERCADO ?LIBRE', A), 'personal', 'tiendas'),
@@ -23,13 +23,13 @@ RULES = [
     (re.compile(r'LINK DE PAGO|COBRO|BOLETA|HONORARIO', A), 'negocio', 'cobro a cliente'),
     (re.compile(r'\bSII\b|TESORERIA|IMPOSICION', A), 'negocio', 'impuestos'),
 ]
-COMPANY = re.compile(r'\b(SPA|LTDA|LIMITADA|EIRL|S\.?A\.?)\b', A)
+EMPRESA = re.compile(r'\b(SPA|LTDA|LIMITADA|EIRL|S\.?A\.?)\b', A)
 
 
-def counterparty_key(description):
+def clave_contraparte(description):
     """Clave de contraparte para las reglas personales: glosa sin números ni prefijos."""
     s = re.sub(r'^(PAGO EN|PAGO|COMPRA|PAC|TRANSF(ERENCIA)?( RECIBIDA| ENVIADA)? (DE|A)|COBRO)\s+', '',
-               strip(description), count=1)
+               normalizar(description), count=1)
     s = re.sub(r'\d+', '', s, flags=A)
     return re.sub(r'\s+', ' ', s).strip()
 
@@ -51,8 +51,8 @@ COMERCIOS = [(re.compile(r, A), nombre) for r, nombre in [
 ]]
 
 
-def merchant(description):
-    g = strip(description)
+def datos_comercio(description):
+    g = normalizar(description)
     for rx, nombre in COMERCIOS:
         m = rx.search(g)
         if m:
@@ -69,38 +69,38 @@ def merchant(description):
     if not s:
         s = g
     words = ' '.join(s.split(' ')[:4])
-    return {'name': title_case(words), 'key': words if words in g else counterparty_key(description)}
+    return {'name': tipo_titulo(words), 'key': words if words in g else clave_contraparte(description)}
 
 
-def person_key(description):
+def clave_persona(description):
     """Clave de la contraparte para las marcas que el usuario aplica "a todos": 3 primeras palabras del nombre."""
-    return ' '.join(strip(merchant(description)['name']).split(' ')[:3])
+    return ' '.join(normalizar(datos_comercio(description)['name']).split(' ')[:3])
 
 
-def classify(tx, user_rules, custom_rules):
+def clasificar(tx, user_rules, custom_rules):
     desc = tx['description']
-    key = counterparty_key(desc)
-    g = strip(desc)
-    propia = next((r for r in custom_rules or [] if r.get('texto') and strip(r['texto']) in g), None)
+    key = clave_contraparte(desc)
+    g = normalizar(desc)
+    propia = next((r for r in custom_rules or [] if r.get('texto') and normalizar(r['texto']) in g), None)
     if user_rules and isinstance(user_rules.get(key), str):
-        r = next((x for x in RULES if x[0].search(g)), None)
+        r = next((x for x in REGLAS_BASE if x[0].search(g)), None)
         return {'scope': user_rules[key], 'tag': propia['categoria'] if propia else (r[2] if r else None),
                 'reason': 'tu corrección anterior', 'source': 'user', 'review': False}
     if propia:
         return {'scope': propia['ambito'], 'tag': propia['categoria'], 'reason': f'tu regla: dice "{propia["texto"]}"',
                 'source': 'regla', 'review': False}
-    for rx, scope, why in RULES:
+    for rx, scope, why in REGLAS_BASE:
         m = rx.search(g)
         if m:
             return {'scope': scope, 'tag': why, 'reason': f'por la glosa: {m.group(0).strip()} ({why})', 'source': 'rule',
                     'review': False}
     amount = tx['amount']
-    if amount > 0 and COMPANY.search(g):
+    if amount > 0 and EMPRESA.search(g):
         return {'scope': 'negocio', 'tag': None, 'reason': 'te pagó una empresa', 'source': 'rule', 'review': False}
     if amount < 0 and re.search(r'PAGO (DE )?TARJETA', g):
         return {'scope': 'personal', 'tag': 'pago de tarjeta de crédito', 'reason': 'pago de tu tarjeta de crédito',
                 'source': 'rule', 'review': False}
-    if amount < 0 and (TRANSFER.search(g) or 'PAGO ENVIADO' in g) and not COMPANY.search(g):
+    if amount < 0 and (TRASPASO.search(g) or 'PAGO ENVIADO' in g) and not EMPRESA.search(g):
         return {'scope': 'personal', 'tag': 'transferencias a personas', 'reason': 'transferencia a una persona',
                 'source': 'rule', 'review': True}
     if amount > 0 and 'TRANSF' in g:
@@ -108,10 +108,10 @@ def classify(tx, user_rules, custom_rules):
     return {'scope': 'personal', 'tag': None, 'reason': 'sin coincidencias: revísalo', 'source': 'rule', 'review': True}
 
 
-def category(scope, amount):
+def categoria_de(scope, amount):
     if scope == 'negocio':
         return 'ingreso_negocio' if amount >= 0 else 'gasto_operacional'
     return 'ingreso_personal' if amount >= 0 else 'gasto_personal'
 
 
-CATEGORIAS = list(dict.fromkeys([r[2] for r in RULES] + ['transferencias a personas', 'pago de tarjeta de crédito']))
+CATEGORIAS = list(dict.fromkeys([r[2] for r in REGLAS_BASE] + ['transferencias a personas', 'pago de tarjeta de crédito']))

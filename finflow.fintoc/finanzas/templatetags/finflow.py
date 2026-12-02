@@ -13,14 +13,14 @@ register = template.Library()
 @register.filter
 def pesos(n):
     """1234567 -> "$1.234.567" (sin signo)."""
-    return util.fmt(n or 0)
+    return util.formato_pesos(n or 0)
 
 
 @register.filter
 def con_signo(n):
     """+$1.000, −$1.000 o $0."""
     n = n or 0
-    return ('+' if n > 0 else '−' if n < 0 else '') + util.fmt(n)
+    return ('+' if n > 0 else '−' if n < 0 else '') + util.formato_pesos(n)
 
 
 @register.filter
@@ -30,14 +30,14 @@ def sin_mas(n):
 
 
 @register.filter
-def kfmt(n):
+def monto_corto(n):
     """Monto abreviado: "$350 mil" o "$1,2 M"."""
-    return util.kfmt(n or 0)
+    return util.formato_corto(n or 0)
 
 
 @register.filter
 def fecha_corta(iso):
-    return util.short_date(iso) if iso else ''
+    return util.fecha_corta(iso) if iso else ''
 
 
 @register.filter
@@ -47,17 +47,17 @@ def fecha_dmy(iso):
 
 @register.filter
 def mes(ym):
-    return util.month_name(ym) if ym else ''
+    return util.nombre_mes(ym) if ym else ''
 
 
 @register.filter
 def cap(s):
-    return util.cap(s or '')
+    return util.capitalizar(s or '')
 
 
 @register.filter
 def titulo(s):
-    return util.title_case(s or '')
+    return util.tipo_titulo(s or '')
 
 
 @register.filter

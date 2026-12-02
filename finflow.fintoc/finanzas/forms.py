@@ -3,7 +3,7 @@
 from django import forms
 
 from .models import MetaAhorro, Presupuesto, Regla
-from .servicios.util import strip
+from .servicios.util import normalizar
 
 AMBITOS = [('personal', 'Personal'), ('negocio', 'Negocio')]
 BANCOS = ['BancoEstado CuentaRUT', 'Mercado Pago', 'Banco de Chile', 'Santander', 'MACH', 'Otro banco']
@@ -60,7 +60,7 @@ class ReglaForm(forms.ModelForm):
         fields = ['texto', 'categoria', 'ambito']
 
     def clean_texto(self):
-        texto = strip(self.cleaned_data['texto'])[:60]
+        texto = normalizar(self.cleaned_data['texto'])[:60]
         if len(texto) < 2:
             raise forms.ValidationError('La regla necesita un texto de al menos 2 letras.')
         return texto

@@ -3,7 +3,7 @@
 import re
 from datetime import date
 
-from finanzas.servicios.util import js_round
+from finanzas.servicios.util import redondear_js
 
 A = re.A
 
@@ -36,7 +36,7 @@ def _numero(s):
     return None
 
 
-def parse_amount(text):
+def leer_monto(text):
     s = re.sub(r'\s', '', str(text or '').replace('$', ''))
     if not s:
         return 0
@@ -47,7 +47,7 @@ def parse_amount(text):
     n = _numero(s)
     if n is None:
         raise ErrorCartola(f'Monto no reconocido: "{text}"')
-    return js_round(n)
+    return redondear_js(n)
 
 
 def _fecha(anio, mes, dia, text):
@@ -57,7 +57,7 @@ def _fecha(anio, mes, dia, text):
         raise ErrorCartola(f'Fecha no reconocida: "{text}"')
 
 
-def parse_date(text):
+def leer_fecha(text):
     s = str(text or '').strip()
     m = re.fullmatch(r'(\d{1,2})[/-](\d{1,2})[/-](\d{4})', s, A)
     if m:
