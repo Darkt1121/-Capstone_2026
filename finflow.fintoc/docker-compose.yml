@@ -24,8 +24,10 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: "5432"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,192.168.1.92"
+      DJANGO_CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://192.168.1.92:3000"
     ports:
-      - "127.0.0.1:3000:3000"
+      - "0.0.0.0:3000:3000"
     volumes:
       # El código se monta desde el computador: los cambios se ven sin reconstruir la imagen.
       - .:/app

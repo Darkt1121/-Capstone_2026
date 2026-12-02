@@ -1,0 +1,49 @@
+{% load finflow %}{% comment %}Proyección con el simulador "¿Qué pasa si…?". "s" viene de finanzas.views.simulador(). Sin JavaScript:
+los controles mandan el escenario en la dirección (?ing=&gas=&dia=).{% endcomment %}
+<div class="card-body" id="simulador">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if s.hay %}
+        {% if s.evitada %}<span class="badge badge-negocio">✓ ¡Riesgo evitado en simulación!</span>
+        {% elif s.nueva %}<span class="badge text-bg-danger">⚠ Activa alerta ({{ s.a.start|fecha_corta }})</span>
+        {% else %}<span class="badge badge-personal">Escenario simulado</span>{% endif %}
+        <span class="small text-body-secondary">Margen diario resultante: <strong class="num {% if s.por_dia > 0 %}text-primary-emphasis{% else %}text-danger{% endif %}">{{ s.por_dia|pesos }}/día</strong> <span class="faint">(actual {{ s.por_dia_real|pesos }}/día)</span></span>
+      {% elif s.a %}<span class="badge badge-review">Atención semana del {{ s.a.start|fecha_corta }}</span>
+      {% else %}<span class="badge badge-negocio">Sobre tu mínimo</span>{% endif %}
+    </div>
+    {% if s.hay %}<a class="btn btn-link btn-sm p-0 small" href="{% con_parametros ing=None gas=None dia=None %}#simulador">Restablecer datos reales</a>{% endif %}
+  </div>
+  <div class="chart-wrap">{% include 'finanzas/partes/grafico_proyeccion.html' with g=s.grafico id='proy' %}</div>
+  <p class="small text-body-secondary mt-2 mb-0">{{ s.frase }}{% if s.p.enough %} En 4 semanas, saldo probable: <strong class="num text-body">{{ s.p.points.3.p50|pesos }}</strong> (rango <span class="num">{{ s.p.points.3.p10|pesos }}</span> a <span class="num">{{ s.p.points.3.p90|pesos }}</span>).{% endif %}</p>
+</div>
+<details class="plan-drawer" {% if abierto or s.hay %}open{% endif %}>
+  <summary class="plan-drawer-btn">
+    <span class="d-inline-flex align-items-center gap-2"><span>⚡ Simulador "¿Qué pasa si…?"</span><span class="small text-body-secondary fw-normal d-none d-sm-inline">· Prueba {% if s.personal %}ingresos extra, compras o ahorro diario{% else %}cobros extra, equipos o ahorro diario{% endif %} sin tocar tus datos</span></span>
+    <span class="drawer-chevron" aria-hidden="true">▾</span>
+  </summary>
+  <div class="plan-drawer-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="small text-body-secondary me-1">Escenarios rápidos:</span>
+      <a class="btn btn-sm btn-outline-primary py-1 px-2" href="{% con_parametros ing=250000 gas=None dia=None %}#simulador">{% if s.personal %}+ Ingreso extra $250 mil{% else %}+ Cobro proyecto $250 mil{% endif %}</a>
+      <a class="btn btn-sm btn-outline-secondary py-1 px-2" href="{% con_parametros ing=None gas=180000 dia=None %}#simulador">{% if s.personal %}− Gasto imprevisto $180 mil{% else %}− Compra equipo $180 mil{% endif %}</a>
+      <a class="btn btn-sm btn-outline-secondary py-1 px-2" href="{% con_parametros ing=None gas=None dia=-3000 %}#simulador">Ahorrar $3.000/día</a>
+      {% if s.hay %}<a class="btn btn-ghost-danger ms-auto" href="{% con_parametros ing=None gas=None dia=None %}#simulador">× Limpiar</a>{% endif %}
+    </div>
+    <form method="get" action="#simulador" class="row g-3 align-items-end">
+      {% for k, v in request.GET.items %}{% if k != 'ing' and k != 'gas' and k != 'dia' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+      <div class="col-md-4">
+        <div class="d-flex justify-content-between small mb-1"><label class="form-label mb-0" for="sim-ingreso">Ingreso extra puntual</label><strong class="num text-success-emphasis">+{{ s.sim.extraIncome|pesos }}</strong></div>
+        <input type="range" class="form-range" id="sim-ingreso" name="ing" min="0" max="1000000" step="25000" value="{{ s.sim.extraIncome }}">
+      </div>
+      <div class="col-md-4">
+        <div class="d-flex justify-content-between small mb-1"><label class="form-label mb-0" for="sim-gasto">Gasto o compra hoy</label><strong class="num {% if s.sim.extraExpense %}text-danger{% else %}text-body-secondary{% endif %}">−{{ s.sim.extraExpense|pesos }}</strong></div>
+        <input type="range" class="form-range" id="sim-gasto" name="gas" min="0" max="800000" step="25000" value="{{ s.sim.extraExpense }}">
+      </div>
+      <div class="col-md-4">
+        <div class="d-flex justify-content-between small mb-1"><label class="form-label mb-0" for="sim-diario">Ajuste gasto diario</label><strong class="num">{% if s.sim.dailyDelta == 0 %}$0/día{% elif s.sim.dailyDelta < 0 %}Ahorro {{ s.sim.dailyDelta|pesos }}/día{% else %}+{{ s.sim.dailyDelta|pesos }}/día{% endif %}</strong></div>
+        <input type="range" class="form-range" id="sim-diario" name="dia" min="-10000" max="10000" step="1000" value="{{ s.sim.dailyDelta }}">
+      </div>
+      <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Simular</button></div>
+    </form>
+  </div>
+</details>

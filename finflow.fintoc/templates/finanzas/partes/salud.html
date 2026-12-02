@@ -1,0 +1,24 @@
+{% load finflow l10n %}{% localize off %}{% comment %}Tarjeta de autonomía de caja y salud financiera. "h" viene de calc_salud().{% endcomment %}
+<div class="card card-lift h-100"><div class="card-body d-flex flex-column justify-content-between gap-3">
+  <div class="d-flex align-items-center gap-3">
+    <div class="score-ring-wrap flex-shrink-0" role="img" aria-label="Puntaje de salud financiera {{ h.score }} de 100">
+      <svg width="68" height="68" viewBox="0 0 68 68">
+        <circle cx="34" cy="34" r="26" fill="none" stroke="var(--line)" stroke-width="6"/>
+        <circle cx="34" cy="34" r="26" fill="none" style="stroke:{{ h.stroke }}" stroke-width="6" stroke-linecap="round" stroke-dasharray="{{ h.anillo.c }}" stroke-dashoffset="{{ h.anillo.off }}" transform="rotate(-90 34 34)"/>
+        <text x="34" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor" class="num">{{ h.score }}</text>
+      </svg>
+    </div>
+    <div class="min-w-0">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1"><span class="step-num">Autonomía de caja</span><span class="badge {{ h.cls }}">{{ h.label }}</span></div>
+      <div class="fs-4 fw-bold num lh-sm">{{ h.diasTotal }} días <span class="fs-6 fw-normal text-body-secondary">de respaldo total</span></div>
+      <div class="small text-body-secondary num mt-1">{{ h.diasSobreMinimo }} días sobre tu mínimo · ritmo total ~{{ h.quemaDiaria|pesos }}/día</div>
+    </div>
+  </div>
+  <div class="subtile py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+    <span class="text-body-secondary">{{ h.accion.texto }}</span>
+    {% if h.accion.act == 'open-sim' %}<a class="btn btn-sm btn-outline-primary py-1 px-2 text-nowrap" href="#simulador">{{ h.accion.btn }}</a>
+    {% elif h.accion.act == 'ver-revisar' %}<a class="btn btn-sm btn-outline-primary py-1 px-2 text-nowrap" href="{% url 'movimientos' %}?f=revisar">{{ h.accion.btn }}</a>
+    {% else %}<a class="btn btn-sm btn-outline-primary py-1 px-2 text-nowrap" href="{% url h.accion.tab %}">{{ h.accion.btn }}</a>{% endif %}
+  </div>
+</div></div>
+{% endlocalize %}

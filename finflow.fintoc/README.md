@@ -4,7 +4,7 @@ Página para trabajadores independientes: junta los movimientos de tus cuentas, 
 negocio de lo personal y proyecta tu saldo a 4 semanas para avisarte antes de quedar corto.
 
 Los movimientos entran de dos formas:
-- subiendo la cartola del banco (Excel, CSV o el PDF de BancoEstado o MACHBANK, aunque tenga clave), o
+- subiendo la cartola del banco (Excel `.xlsx`, CSV o el PDF de BancoEstado o MACHBANK, aunque tenga clave), o
 - conectando el banco con Fintoc en modo solo lectura (nunca se pide la clave del banco).
 
 ## Cómo correrlo
@@ -28,7 +28,9 @@ Opcional, en el `.env`:
 - **Asistente**: `GROQ_API_KEY` de https://console.groq.com.
 - **Contacto de la política de privacidad**: `CONTACT_EMAIL`.
 
-Para verla rápido sin crear cuenta, usa "Probar con datos de ejemplo".
+Para verla rápido sin crear cuenta, usa "Probar con datos de ejemplo" en la portada (solo para mirar).
+El usuario de ejemplo se crea solo la primera vez; para dejarlo como nuevo:
+`docker compose exec web python manage.py crear_demo`.
 
 ## Qué tiene
 - **Inicio**: saldo total, cuánto puedes gastar por día, alerta si vas a bajar de tu mínimo,
@@ -38,13 +40,13 @@ Para verla rápido sin crear cuenta, usa "Probar con datos de ejemplo".
 - **Proyección**: saldo probable de las próximas 4 semanas, pagos fijos que vienen y tu mínimo.
 - **Calendario**: cuánto gastaste cada día del mes.
 - **Perfil**: cuentas conectadas, exportar los datos en CSV y borrar todo.
-- **Asistente** (opcional): preguntas en español sobre tus números. Usa la API gratuita de Groq y
+- **Asistente** (opcional, panel al costado): preguntas en español sobre tus números; puede crear presupuestos y metas o simular escenarios con un botón. Usa la API gratuita de Groq y
   solo recibe un resumen ya calculado, sin nombres de personas ni RUT. Se activa con `GROQ_API_KEY`.
 - **Privacidad**: política de privacidad y consentimiento expreso, con la versión aceptada y la
   fecha guardadas. Límite de intentos de contraseña.
 - **Plan**: presupuestos por categoría con aviso al 80 % y al 100 %, metas de ahorro que se
   comparan con lo que sobra cada mes y con la proyección, y reglas propias de categorías.
-- **Reporte negocio vs. personal** por mes, descargable en PDF.
+- **Reporte negocio vs. personal** por mes, listo para imprimir o guardar en PDF.
 - **Próximos cobros**: recordatorio de los pagos fijos de los próximos 7 días, con aviso si un
   cobro fijo cambió de precio.
 - **Comercio y boletas**: cada movimiento muestra el comercio ("PAGO JUMBO LAS CONDES 123" es
@@ -53,36 +55,46 @@ Para verla rápido sin crear cuenta, usa "Probar con datos de ejemplo".
 - Modo claro y oscuro.
 
 ## Cómo está hecho
-- **Servidor: Django 5.2** (Python). `config/` es la configuración y `core/` la app:
-  `models.py` (tablas), `views.py` (rutas `/api`, con las mismas respuestas que usa la página) y
-  `externos.py` (Fintoc y Groq) y `correos.py` (confirmación y recuperar contraseña). La llave secreta de Fintoc y el `link_token` se quedan en
-  el servidor; al navegador solo llegan los movimientos ya convertidos.
-- **Cuentas**: el sistema de usuarios de Django, con correo y contraseña (hash `scrypt`), confirmación
-  por correo y recuperación de contraseña con un link que vence en 1 hora. Sesión en cookie `HttpOnly` y protección
-  CSRF de Django en cada cambio. Límite de 5 contraseñas malas cada 15 minutos.
-- **Base de datos**: PostgreSQL. Las tablas (`usuarios`, `ajustes`, `cuentas`, `movimientos`,
-  `conexiones_bancarias`, `reglas`, `presupuestos`, `metas`, `boletas` y `notificaciones`) se
-  definen como modelos de Django y se crean con migraciones.
-- `public/`: la página. `index.html` es la estructura, `css/finflow.css` los estilos propios y
-  `js/` el código en módulos (`import`/`export`), que `js/main.js` carga y arranca:
-  - `logica/`: los cálculos, un archivo por tema (`cartolas`, `clasificacion`, `traspasos`,
-    `movimientos`, `proyeccion`, `plan`, `util`); `index.js` los junta en el objeto `FF`.
-    No dependen de la página y se pueden probar por separado.
-  - `app/`: estado, menú y chat, notificaciones, importar cartolas y Fintoc, sesión y eventos.
-  - `pantallas/`: un archivo por pantalla.
-  - `graficos/`: los gráficos SVG. Diseño con Bootstrap 5.3. Con sesión iniciada,
-  los datos se guardan en la base de datos.
+Es un proyecto Django 5.2 completo (modelo, vista y plantilla): cada pantalla es una vista con su
+plantilla, los cambios se hacen con formularios (POST y redirect) y los filtros van en la dirección.
+No hay rutas `/api` ni HTML armado con JavaScript.
+
+- `config/`: la configuración y las direcciones.
+- `usuarios/`: el usuario (entra con su correo), registro, entrar, salir, confirmación del correo,
+  recuperar la contraseña y el límite de intentos.
+- `finanzas/`: los modelos (`ajustes`, `cuentas`, `movimientos`, `reglas`, `presupuestos`, `metas`,
+  `boletas`, `notificaciones`, `conexiones_bancarias`), las vistas de cada pantalla y:
+  - `servicios/`: los cálculos en Python, un archivo por tema (`clasificacion`, `traspasos`,
+    `movimientos`, `proyeccion`, `plan`, `salud`, `avisos`, `graficos`); `situacion.py` junta todo lo
+    que muestran las pantallas.
+  - `lectores/`: lectura de cartolas en el servidor (CSV, Excel `.xlsx` con openpyxl y PDF con clave
+    con pdfplumber). El archivo se lee en memoria y no se guarda; la clave del PDF solo se usa para abrirlo.
+  - `fixtures/`: las cartolas ficticias de ejemplo.
+- `integraciones/`: Fintoc (conectar el banco en solo lectura) y el asistente (Groq), que se abre
+  como panel al costado de cada pantalla.
+- `templates/` y `static/`: las plantillas y los estilos (`css/finflow.css` sobre Bootstrap 5.3). El
+  único JavaScript es el botón de modo claro/oscuro y `fintoc.js`, que abre el widget de Fintoc.
+- Los gráficos son SVG en la plantilla, con los puntos calculados en Python.
 
 ```
 Navegador --(widget de Fintoc)--> Fintoc
-   | exchange_token
+   | exchange_token (formulario)
    v
 Django --(llave secreta + link_token)--> api.fintoc.com
    | movimientos {fecha, descripción, monto}
    v
-public/js -> clasificación -> resumen, proyección y calendario
+PostgreSQL -> finanzas/servicios -> plantillas (resumen, proyección, calendario...)
 ```
+
+La llave secreta de Fintoc, la de Groq y el `link_token` se quedan en el servidor.
+
+## Pruebas
+`docker compose run --rm web python manage.py test`
+
+Además de las pantallas, las cuentas y la seguridad, las pruebas comparan los cálculos con los de la
+versión anterior de la página: `finanzas/tests/datos/oraculo.json` tiene los resultados que daba el
+JavaScript original con los mismos datos, y Python tiene que dar exactamente lo mismo.
 
 ## Pendiente
 - Llaves `live` de Fintoc (requiere aprobación) y HTTPS.
-- Pruebas automáticas y el Dockerfile de la página.
+

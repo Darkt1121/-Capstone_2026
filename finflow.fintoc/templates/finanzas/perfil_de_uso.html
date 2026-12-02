@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load finflow %}
+{% block cuerpo %}
+<div class="auth-shell py-4 py-md-5"><div class="container" style="max-width:880px">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <a class="btn btn-outline-secondary btn-sm touch-btn" href="{% url 'portada' %}">← Volver al inicio</a>
+    {% include 'marca.html' %}
+  </div>
+  <div class="text-center mb-4">
+    <span class="eyebrow-pill mb-2"><span class="pulse-dot" aria-hidden="true"></span><span>Paso 1 · Personaliza tu cuenta</span></span>
+    <h1 class="h2 fw-bold mb-2">¿Cómo quieres usar FinFlow?</h1>
+    <p class="text-body-secondary mx-auto mb-0" style="max-width:54ch">Elige tu perfil para activar exactamente las herramientas que necesitas, sin mezclar funciones que no aplican a ti.</p>
+  </div>
+  <form method="post" class="row g-3 g-md-4">
+    {% csrf_token %}
+    <div class="col-md-6"><button name="modo" value="negocio" class="card mode-choice-card mode-negocio h-100 w-100 text-start {% if modo == 'negocio' %}selected{% endif %}">
+      <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-3"><span class="mode-choice-icon mode-icon-negocio" aria-hidden="true">{% icono 'briefcase' %}</span><span class="badge badge-negocio">Independientes y Pymes</span></div>
+          <h2 class="h4 fw-bold mb-2">Negocio</h2>
+          <p class="small text-body-secondary mb-3">Emito boletas o cobro a clientes en mi cuenta bancaria y necesito separar mi operación de mis gastos personales.</p>
+          <ul class="small text-body-secondary ps-3 mb-0 d-flex flex-column gap-1">
+            <li>Separa cobros de clientes, costos de trabajo y gastos de casa</li>
+            <li>Bolsillo SII Chile 2026 (15,25 %) y utilidad libre real</li>
+            <li>Proyección de caja a 4 semanas, simulador y respaldo de boletas</li>
+          </ul>
+        </div>
+        <span class="btn btn-primary w-100 py-2 mt-2">Continuar con perfil Negocio →</span>
+      </div>
+    </button></div>
+    <div class="col-md-6"><button name="modo" value="personal" class="card mode-choice-card mode-personal h-100 w-100 text-start {% if modo == 'personal' %}selected{% endif %}">
+      <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-3"><span class="mode-choice-icon mode-icon-personal" aria-hidden="true">{% icono 'user' %}</span><span class="badge badge-personal">Cuentas personales</span></div>
+          <h2 class="h4 fw-bold mb-2">Personal</h2>
+          <p class="small text-body-secondary mb-3">Quiero organizar mis finanzas personales, controlar mis gastos del mes y proteger mi saldo mínimo.</p>
+          <ul class="small text-body-secondary ps-3 mb-0 d-flex flex-column gap-1">
+            <li>Cuánto puedes gastar por día sin tocar tu reserva mínima</li>
+            <li>Presupuestos mensuales, cobros fijos y metas de ahorro</li>
+            <li>Interfaz 100 % personal: sin impuestos SII ni métricas de negocio</li>
+          </ul>
+        </div>
+        <span class="btn btn-info text-dark fw-semibold w-100 py-2 mt-2">Continuar con perfil Personal →</span>
+      </div>
+    </button></div>
+  </form>
+  <p class="small text-body-secondary text-center mt-4 mb-0">¿Ya tienes una cuenta creada? <a href="{% url 'entrar' %}">Inicia sesión aquí</a>.</p>
+</div></div>
+{% endblock %}
