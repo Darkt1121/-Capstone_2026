@@ -1,0 +1,25 @@
+{% extends 'app.html' %}
+{% load finflow %}
+{% block titulo %}Notificaciones · FinFlow{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 border-bottom pb-3 mb-4">
+  <div><h1 class="h2 fw-bold mb-1">Notificaciones</h1><p class="small text-body-secondary mb-0">FinFlow revisa tus números cada vez que entras y te avisa una sola vez de cada cosa.</p></div>
+  {% if lista and not es_demo %}<form method="post" action="{% url 'borrar_notificaciones' %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0">Borrar todas</button></form>{% endif %}
+</div>
+<div class="card mx-auto" style="max-width:720px">
+  {% if lista %}<div class="list-group list-group-flush">{% for n in lista %}<div class="list-group-item {% if not n.leida %}bg-body-tertiary{% endif %}">
+    <div class="d-flex align-items-start gap-2"><span class="badge {{ n.badge.0 }} mt-1">{{ n.badge.1 }}</span>
+      <div class="flex-grow-1"><div class="small fw-semibold">{{ n.titulo }}</div><div class="small text-body-secondary">{{ n.texto }}</div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          {% if n.accion.tipo == 'tab' %}<a class="btn btn-link btn-sm p-0" href="{% url n.accion.tab %}">{{ n.accion.texto }}</a>
+          {% elif n.accion.tipo == 'ver-revisar' %}<a class="btn btn-link btn-sm p-0" href="{% url 'movimientos' %}?f=revisar">{{ n.accion.texto }}</a>
+          {% elif n.accion.tipo == 'add-account' %}<a class="btn btn-link btn-sm p-0" href="{% url 'agregar_cuenta' %}">{{ n.accion.texto }}</a>
+          {% elif n.accion.tipo == 'reenviar-correo' %}<form method="post" action="{% url 'reenviar_correo' %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0">{{ n.accion.texto }}</button></form>{% endif %}
+          {% if n.creada %}<span class="small text-body-secondary">· {{ n.creada|timesince }}</span>{% endif %}
+        </div></div>
+      {% if n.id %}<form method="post" action="{% url 'borrar_notificacion' n.id %}">{% csrf_token %}<button class="btn-close btn-sm" aria-label="Borrar esta notificación"></button></form>{% endif %}
+    </div>
+  </div>{% endfor %}</div>
+  {% else %}<p class="small text-body-secondary px-3 py-3 mb-0">No tienes notificaciones.</p>{% endif %}
+</div>
+{% endblock %}

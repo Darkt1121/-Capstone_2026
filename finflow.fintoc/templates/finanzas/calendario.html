@@ -1,0 +1,28 @@
+{% extends 'app.html' %}
+{% load finflow %}
+{% block titulo %}Calendario · FinFlow{% endblock %}
+{% block contenido %}
+<div class="border-bottom pb-3 mb-4"><h1 class="h2 fw-bold mb-1">Calendario</h1><p class="small text-body-secondary mb-0">Cuánto gastaste cada día. Toca un día para ver sus movimientos.</p></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <a class="btn btn-outline-secondary btn-sm touch-btn" href="?mes={{ anterior }}" aria-label="Mes anterior">&larr;</a>
+      <strong class="text-capitalize">{{ cal.ym|mes }} {{ cal.anio }}</strong>
+      <a class="btn btn-outline-secondary btn-sm touch-btn" href="?mes={{ siguiente }}" aria-label="Mes siguiente">&rarr;</a>
+    </div>
+    <div class="cal-grid small text-body-secondary text-center mb-1">{% for n in dias_semana %}<div>{{ n }}</div>{% endfor %}</div>
+    <div class="cal-grid">{% for b in cal.blancos %}<div></div>{% endfor %}{% for c in cal.celdas %}<a class="btn cal-btn {% if c.nivel == 1 %}bg-primary bg-opacity-25{% elif c.nivel == 2 %}bg-primary bg-opacity-50{% elif c.nivel == 3 %}bg-primary bg-opacity-75 text-white{% elif c.nivel == 4 %}bg-primary text-white{% endif %} {% if c.hoy %}border-primary{% endif %} {% if c.sel %}cal-sel{% endif %}" href="?mes={{ cal.ym }}&dia={{ c.fecha }}" title="{{ c.dia }} de {{ cal.ym|mes }}: {{ c.gasto|pesos }} gastado"><span class="fw-semibold">{{ c.dia }}</span>{% if c.gasto %}<span class="cal-amt num d-none d-sm-block">{{ c.gasto|kfmt }}</span>{% endif %}</a>{% endfor %}</div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary mt-3">
+      <span>{% if cal.total %}Gastado en {{ cal.ym|mes }}: <strong class="text-body num">{{ cal.total|pesos }}</strong> · el día más caro fue el {{ cal.top|fecha_corta }}{% else %}Sin gastos este mes.{% endif %}</span>
+      <span class="d-inline-flex align-items-center gap-1">Menos <i class="cal-key bg-primary bg-opacity-25"></i><i class="cal-key bg-primary bg-opacity-50"></i><i class="cal-key bg-primary bg-opacity-75 text-white"></i><i class="cal-key bg-primary text-white"></i> Más</span>
+    </div>
+  </div></div></div>
+  <div class="col-lg-5"><div class="card">
+    <div class="card-header d-flex justify-content-between"><span>{% if dia %}{{ dia|fecha_corta }}{% else %}Detalle del día{% endif %}</span>{% if dia and cal.gastado|get:dia %}<span class="num">Gastado: <strong>{{ cal.gastado|get:dia|pesos }}</strong></span>{% endif %}</div>
+    {% if lista %}<div class="list-group list-group-flush">{% for t in lista %}<a class="list-group-item list-group-item-action {% if t.internal %}is-internal{% endif %}" href="{% url 'movimiento' t.id %}?next={{ request.get_full_path|urlencode }}">
+      <span class="d-flex justify-content-between gap-3"><span class="text-break fw-semibold">{{ t.comercio }}</span><span class="tx-amt fw-bold num text-nowrap {% if t.amount > 0 %}pos{% endif %}">{{ t.amount|con_signo }}</span></span>
+      <span class="d-block small text-body-secondary mt-1">{% include 'finanzas/etiqueta_tx.html' %} {% if t.boleta %}<span class="icon" title="Tiene boleta">{% icono 'clip' %}</span>{% endif %} {{ t.accountName }}</span></a>{% endfor %}</div>
+    {% else %}<div class="card-body text-body-secondary">{% if dia %}Sin movimientos este día.{% else %}Toca un día del calendario para ver sus movimientos.{% endif %}</div>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

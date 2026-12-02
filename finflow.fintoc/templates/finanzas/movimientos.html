@@ -1,0 +1,63 @@
+{% extends 'app.html' %}
+{% load finflow %}
+{% block titulo %}Movimientos · FinFlow{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 border-bottom pb-3 mb-4">
+  <div><h1 class="h2 fw-bold mb-1">Movimientos</h1><p class="small text-body-secondary mb-0">Toca cualquier fila para ver la glosa bancaria, ajustar su categoría o adjuntar boleta.</p></div>
+  <a class="btn btn-outline-primary btn-sm touch-btn" href="{% url 'agregar_cuenta' %}">+ Importar cartola</a>
+</div>
+
+{% if conteo.revisar > 0 and filtro == 'todos' and not q %}
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 small">
+  <span>Tienes <strong>{{ conteo.revisar }} {% if conteo.revisar == 1 %}movimiento{% else %}movimientos{% endif %}</strong> sin regla clara que conviene confirmar.</span>
+  <a class="btn btn-sm btn-outline-secondary py-1 px-2" href="{% con_parametros f='revisar' %}">Revisar ahora →</a>
+</div>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+  <input type="hidden" name="f" value="{{ filtro }}">
+  <div class="col-md"><input class="form-control" name="q" type="search" placeholder="Buscar por comercio, categoría, glosa o monto…" aria-label="Buscar movimiento" value="{{ q }}"></div>
+  <div class="col-md-auto"><select class="form-select" name="cuenta" aria-label="Filtrar por cuenta"><option value="todas">Todas las cuentas</option>{% for a in cuentas %}<option value="{{ a.id }}" {% if cuenta == a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-auto"><button class="btn btn-outline-secondary w-100" type="submit">Buscar</button></div>
+</form>
+
+<div class="d-flex gap-2 overflow-auto pb-2 mb-3" role="group" aria-label="Filtrar movimientos">{% for f, texto, n in filtros %}<a class="btn btn-sm text-nowrap touch-btn {% if filtro == f %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% con_parametros f=f %}" aria-pressed="{% if filtro == f %}true{% else %}false{% endif %}">{{ texto }} <span class="badge {% if filtro == f %}bg-dark bg-opacity-25 text-reset{% else %}badge-internal{% endif %} num ms-1">{{ n }}</span></a>{% endfor %}</div>
+
+{% if lista %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-1 mb-2">
+  <div class="d-inline-flex align-items-center gap-2 small text-body-secondary">
+    <span><strong class="num text-body">{{ lista|length }}</strong> {% if lista|length == 1 %}movimiento{% else %}movimientos{% endif %}</span>
+    {% if hay_filtro %}<a class="btn btn-link btn-sm p-0 small" href="{% url 'movimientos' %}">Limpiar filtros</a>{% endif %}
+  </div>
+  {% if filtro == 'internas' %}<span class="small text-body-secondary">Traspasos propios excluidos: <strong class="num text-body">{{ internas|pesos }}</strong></span>
+  {% else %}<div class="d-flex flex-wrap align-items-center gap-3 small">
+    {% if entradas %}<span class="text-body-secondary">Entradas <strong class="num text-success-emphasis">+{{ entradas|pesos }}</strong></span>{% endif %}
+    {% if salidas %}<span class="text-body-secondary">Salidas <strong class="num text-body">−{{ salidas|pesos }}</strong></span>{% endif %}
+    <span class="text-body-secondary">Balance <strong class="num {% if neto >= 0 %}text-primary-emphasis{% else %}text-danger{% endif %}">{{ neto|con_signo }}</strong></span>
+  </div>{% endif %}
+</div>
+<div class="card tx-ledger overflow-hidden">
+  {% for dia in dias %}
+  <div class="tx-date-bar"><span>{{ dia.dia }} · {{ dia.fecha|fecha_corta }}</span>{% if filtro != 'internas' and dia.neto is not None %}<span class="num fw-medium">{% if dia.neto == 0 %}$0{% else %}{{ dia.neto|con_signo }}{% endif %}</span>{% endif %}</div>
+  {% for t in dia.filas %}
+  <a class="tx-row text-reset text-decoration-none {% if t.internal or t.dup %}is-internal{% endif %}" href="{% url 'movimiento' t.id %}?next={{ request.get_full_path|urlencode }}">
+    <span class="tx-avatar {% if not t.internal and not t.dup %}{% if t.scope == 'negocio' %}tx-avatar-negocio{% else %}tx-avatar-personal{% endif %}{% endif %}" aria-hidden="true">{{ t.inicial }}</span>
+    <span class="tx-main">
+      <span class="d-flex justify-content-between align-items-baseline gap-2">
+        <span class="d-inline-flex align-items-center gap-2 text-truncate"><span class="text-break fw-semibold">{{ t.comercio }}</span>{% if t.boleta %}<span class="icon text-primary-emphasis" title="Tiene boleta adjunta">{% icono 'clip' %}</span>{% endif %}</span>
+        <span class="d-inline-flex align-items-center flex-shrink-0"><span class="tx-amt fw-bold num text-nowrap {% if t.amount > 0 and not t.internal and not t.dup %}pos{% endif %}">{{ t.amount|con_signo }}</span><span class="tx-chev" aria-hidden="true">›</span></span>
+      </span>
+      <span class="tx-meta">{% include 'finanzas/etiqueta_tx.html' %}{% if not t.internal and not t.dup and t.tag %}<span>{{ t.tag|cap }}</span><span>·</span>{% endif %}<span>{{ t.accountName }}</span></span>
+    </span>
+  </a>
+  {% endfor %}
+  {% endfor %}
+  {% if lista|length > 160 %}<div class="card-footer small text-body-secondary text-center">Mostrando los 160 movimientos más recientes de <span class="num">{{ lista|length }}</span>. Usa el buscador para filtrar más atrás.</div>{% endif %}
+</div>
+{% else %}
+<div class="card p-5 text-center">
+  <p class="text-body-secondary mb-2">No encontramos movimientos con este filtro.</p>
+  {% if hay_filtro %}<div><a class="btn btn-outline-secondary btn-sm" href="{% url 'movimientos' %}">Mostrar todos los movimientos</a></div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

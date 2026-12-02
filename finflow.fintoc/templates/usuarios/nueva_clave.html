@@ -1,0 +1,13 @@
+{% extends 'usuarios/marco.html' %}
+{% block titulo_card %}Crea tu contraseña nueva{% endblock %}
+{% block sub %}Usa al menos 8 caracteres. Al guardar se cerrarán sesiones en otros dispositivos.{% endblock %}
+{% block formulario %}
+{% if not valido %}<div class="alert alert-warning small">Este link ya no sirve. Pide uno nuevo desde <a href="{% url 'olvide_clave' %}">"¿Olvidaste tu contraseña?"</a>.</div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include 'usuarios/campo.html' with campo=form.clave %}
+  {% include 'usuarios/campo.html' with campo=form.clave2 %}
+  {% include 'usuarios/errores.html' %}
+  <button class="btn btn-primary w-100 py-2" type="submit">Guardar y entrar</button>
+</form>
+{% endblock %}

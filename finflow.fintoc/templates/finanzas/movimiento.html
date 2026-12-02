@@ -1,0 +1,72 @@
+{% extends 'app.html' %}
+{% load finflow %}
+{% block titulo %}{{ t.comercio }} · FinFlow{% endblock %}
+{% block contenido %}
+<div class="mx-auto" style="max-width:560px">
+<a class="btn btn-outline-secondary btn-sm mb-3" href="{% if next %}{{ next }}{% else %}{% url 'movimientos' %}{% endif %}">← Volver a movimientos</a>
+<div class="card sheet">
+  <div class="card-header align-items-start">
+    <h1 class="h5 fw-bold mb-0 text-break">{{ t.comercio }}</h1>
+    <div class="small text-body-secondary">{{ t.date|fecha_corta }} · {{ t.accountName }}</div>
+  </div>
+  <div class="card-body">
+    <div class="subtile mb-3">
+      <div class="d-flex justify-content-between align-items-baseline gap-2 mb-1"><span class="small text-body-secondary">Monto del movimiento</span><strong class="fs-4 num {% if t.amount > 0 and not t.internal %}text-success-emphasis{% endif %}">{{ t.amount|con_signo }}</strong></div>
+      <div class="small text-body-secondary text-break border-top pt-2 mt-2">
+        <div><span class="faint">Glosa banco:</span> {{ t.description }}</div>
+        <div class="mt-1"><span class="faint">Clasificación:</span> {% if t.internal %}{{ t.internalReason|default:'traspaso entre tus cuentas' }}{% else %}{{ t.reason }}{% endif %}</div>
+      </div>
+    </div>
+
+    {% if t.dupOf %}<form method="post" action="{% url 'repetido' t.id %}" class="alert alert-warning small">{% csrf_token %}<strong>¿Posible duplicado?</strong> Existe el mismo monto en {{ t.dupName }} el {{ t.dupDate|fecha_corta }}.
+      <div class="d-flex flex-wrap gap-2 mt-2"><button name="decision" value="juntar" class="btn btn-sm btn-warning">Contarlo solo una vez</button><button name="decision" value="mantener" class="btn btn-sm btn-outline-secondary">Son movimientos distintos</button></div></form>{% endif %}
+    {% if t.dup %}<form method="post" action="{% url 'repetido' t.id %}" class="alert alert-info small d-flex justify-content-between align-items-center gap-2">{% csrf_token %}<span>Marcado como repetido junto al de {{ t.dupName }} (excluido).</span><button name="decision" value="" class="btn btn-link btn-sm p-0">Deshacer</button></form>{% endif %}
+
+    <form method="post" id="form-movimiento">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      {% if modo != 'personal' %}
+      <span class="form-label small d-block">¿A qué ámbito pertenece?</span>
+      <div class="row g-2 mb-3" role="radiogroup" aria-label="Ámbito">
+        <div class="col-6"><label class="btn scope-btn w-100 {% if t.scope == 'negocio' %}active{% endif %}"><input class="form-check-input me-2" type="radio" name="scope" value="negocio" {% if t.scope == 'negocio' %}checked{% endif %}>Negocio</label></div>
+        <div class="col-6"><label class="btn scope-btn w-100 {% if t.scope == 'personal' %}active{% endif %}"><input class="form-check-input me-2" type="radio" name="scope" value="personal" {% if t.scope == 'personal' %}checked{% endif %}>Personal</label></div>
+      </div>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label small" for="tx-cat">Categoría</label>
+        <input class="form-control" id="tx-cat" name="categoria" list="cat-list-tx" maxlength="40" value="{{ t.tag|default:'' }}" placeholder="{% if modo == 'personal' %}Ej: supermercado, arriendo o salud{% else %}Ej: supermercado o materiales{% endif %}">
+        <datalist id="cat-list-tx">{% for c in categorias %}<option value="{{ c }}">{% endfor %}</datalist>
+        <div class="form-text">Al cambiarla, FinFlow recordará clasificar "{{ clave }}" en esta categoría.</div>
+      </div>
+      <div class="subtile py-2 px-3 d-flex flex-column gap-2">
+        <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" id="apply-all" name="a_todos" checked><label class="form-check-label small" for="apply-all">Aplicar también a los demás movimientos de <strong>{{ contraparte }}</strong></label></div>
+        <div class="form-check form-switch border-top pt-2 mb-0"><input class="form-check-input" type="checkbox" role="switch" id="is-internal" name="interno" {% if t.internal %}checked{% endif %}><label class="form-check-label small" for="is-internal">Es traspaso entre mis propias cuentas <span class="text-body-secondary">(no cuenta como ingreso ni gasto)</span></label></div>
+      </div>
+    </form>
+
+    {% if modo != 'personal' or boleta %}
+    <div class="pt-3 mt-3 border-top">
+      <div class="small fw-semibold mb-2">Respaldo / Boleta</div>
+      {% if boleta %}
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 subtile py-2 px-3">
+        <a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" href="{% url 'ver_boleta' boleta.id %}" target="_blank" rel="noopener">{% icono 'clip' %}Ver {{ boleta.nombre }}</a>
+        <form method="post" action="{% url 'quitar_boleta' boleta.id %}">{% csrf_token %}<button class="btn btn-ghost-danger" title="Quitar boleta" aria-label="Quitar boleta">×</button></form>
+      </div>
+      {% elif es_demo %}<div class="small text-body-secondary">Inicia sesión con tu cuenta para adjuntar boletas o facturas.</div>
+      {% else %}
+      <form method="post" action="{% url 'subir_boleta' t.id %}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
+        {% csrf_token %}
+        <input type="file" name="archivo" class="form-control form-control-sm w-auto" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-label="Boleta o factura" required>
+        <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">{% icono 'clip' %}Adjuntar boleta o factura</button>
+        <span class="small text-body-secondary">PDF, JPG o PNG (máx. 2 MB)</span>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-footer d-flex justify-content-end gap-2">
+    <a class="btn btn-outline-secondary" href="{% if next %}{{ next }}{% else %}{% url 'movimientos' %}{% endif %}">Cancelar</a>
+    <button class="btn btn-primary px-4" form="form-movimiento">Guardar cambios</button>
+  </div>
+</div>
+</div>
+{% endblock %}

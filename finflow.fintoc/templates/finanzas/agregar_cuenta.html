@@ -1,0 +1,61 @@
+{% extends 'acceso.html' %}
+{% load finflow %}
+{% block panel %}
+<div class="card"><div class="card-body p-4 p-sm-5">
+  {% include 'finanzas/pasos.html' with paso=2 %}
+  <h1 class="h3 fw-bold mb-1">Conecta o sube tu cartola</h1>
+  <p class="small text-body-secondary mb-4">Puedes agregar hasta 3 cuentas, por ejemplo CuentaRUT y Mercado Pago.</p>
+  {% if cuentas %}<ul class="list-group mb-4">{% for c in cuentas %}<li class="list-group-item d-flex justify-content-between align-items-center"><div><strong>{{ c.nombre }}</strong><div class="small text-body-secondary num">{{ c.cantidad }} movimientos{% if c.hasta %} · hasta el {{ c.hasta|date:'Y-m-d'|fecha_corta }}{% endif %}</div></div><span class="badge badge-negocio">Lista</span></li>{% endfor %}</ul>{% endif %}
+
+  {% if not llena and fintoc %}
+  <div class="subtile subtile-negocio mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-1"><h2 class="h6 fw-bold mb-0">Conexión bancaria directa (Fintoc)</h2><span class="badge badge-negocio">Solo lectura</span></div>
+    <p class="small text-body-secondary mb-3">Sincroniza tu banco sin entregar tu clave a FinFlow: te autenticas directo en el widget cifrado de Fintoc.</p>
+    <form method="post" action="{% url 'fintoc_conectar' %}">{% csrf_token %}<button class="btn btn-primary w-100">Conectar mi banco</button></form>
+    <div class="form-text">¿Prefieres subir tu archivo? Hazlo manualmente aquí abajo.</div>
+  </div>
+  {% endif %}
+
+  {% if not llena %}
+  <span class="form-label small d-block">¿De qué banco es tu archivo?</span>
+  <div class="row row-cols-2 g-2 mb-3">{% for b in bancos %}<div class="col"><a class="btn btn-outline-secondary btn-sm w-100 text-start touch-btn {% if banco == b %}active{% endif %}" href="?banco={{ b|urlencode }}" aria-pressed="{% if banco == b %}true{% else %}false{% endif %}">{{ b }}</a></div>{% endfor %}</div>
+  <div class="subtile mb-3">
+    <h2 class="h6 fw-semibold mb-2">Cómo descargarla</h2>
+    <ol class="small text-body-secondary ps-3 mb-0">{% for g in guia %}<li>{{ g }}</li>{% endfor %}</ol>
+  </div>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="banco" value="{{ banco }}">
+    <label class="dropzone d-flex flex-column align-items-center gap-2 text-center p-4 mb-3" for="file">
+      <span class="step-badge" aria-hidden="true">{% icono 'upload' %}</span>
+      <strong>Elige el archivo de tu cartola</strong>
+      <span class="small text-body-secondary">{% if pdf %}Formatos aceptados: PDF, Excel o CSV{% else %}Formatos aceptados: Excel o CSV{% endif %}</span>
+      <input id="file" name="archivo" type="file" accept=".csv,.txt,.xlsx,.xls,.pdf" class="form-control mt-2">
+    </label>
+    {% for e in form.archivo.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
+    {% if pide_clave %}
+    <div class="subtile mb-3">
+      <h2 class="h6 fw-semibold mb-1">Tu cartola PDF tiene clave</h2>
+      <p class="small text-body-secondary mb-2">Vuelve a elegir el archivo y escribe su clave de apertura. Se usa solo para abrirlo y nunca se guarda.</p>
+      <input type="password" class="form-control" name="clave" aria-label="Clave del archivo" autocomplete="off">
+      {% for e in form.clave.errors %}<div class="text-danger small mt-2" role="alert">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    <button class="btn btn-outline-primary w-100 mb-3" type="submit">Subir cartola</button>
+  </form>
+  {% endif %}
+  {% for e in form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ e }}</div>{% endfor %}
+
+  {% if cuentas %}
+  <form method="post" action="{% url 'cambiar_modo' %}" class="subtile py-2 px-3 mt-2 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <span class="text-body-secondary">Entrarás en enfoque: <strong class="text-body">{% if modo == 'personal' %}Personal{% else %}Negocio / Independiente{% endif %}</strong></span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Cambiar enfoque antes de entrar">
+      <button name="modo" value="negocio" class="btn {% if modo == 'negocio' %}btn-primary{% else %}btn-outline-secondary{% endif %} py-0 px-2">Negocio</button>
+      <button name="modo" value="personal" class="btn {% if modo == 'personal' %}btn-primary{% else %}btn-outline-secondary{% endif %} py-0 px-2">Personal</button>
+    </div>
+  </form>
+  <a class="btn btn-primary w-100 py-2 mt-1" href="{% url 'inicio' %}">Ir a mi panel {% if modo == 'personal' %}Personal{% else %}de Negocio{% endif %} →</a>
+  {% endif %}
+</div></div>
+{% endblock %}

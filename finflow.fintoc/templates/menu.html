@@ -1,0 +1,1 @@
+{% load finflow %}{% for nombre, texto, ic in menu %}<a class="nav-link d-flex align-items-center flex-column {% if pantalla == nombre or pantalla == 'movimiento' and nombre == 'movimientos' %}active{% endif %}" href="{% url nombre %}" {% if pantalla == nombre %}aria-current="page"{% endif %}>{% icono ic %}<span>{{ texto }}</span></a>{% endfor %}

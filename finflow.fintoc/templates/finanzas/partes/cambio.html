@@ -1,0 +1,1 @@
+{% load finflow %}<span class="badge badge-review">{% if c.pct > 0 %}Subió{% else %}Bajó{% endif %} {{ c.pct|absoluto }} %: antes {{ c.prev|pesos }}</span>

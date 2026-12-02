@@ -1,0 +1,8 @@
+{% load finflow l10n %}{% localize off %}{% comment %}Dona de gastos por categoría. "g" viene de finanzas.servicios.graficos.dona().{% endcomment %}
+<svg class="viz" style="max-width:205px" viewBox="0 0 180 180" role="img" aria-label="Gastos por categoría, total {{ g.total|pesos }}">
+  <circle cx="90" cy="90" r="70" fill="none" stroke="var(--line)" stroke-width="18" opacity=".32"/>
+  {% for s in g.segmentos %}<circle cx="90" cy="90" r="70" fill="none" style="stroke:{{ s.color }}" stroke-width="18" stroke-dasharray="{{ s.largo }} {{ g.circunferencia }}" stroke-dashoffset="{{ s.offset }}" transform="rotate(-90 90 90)"><title>{{ s.name }}: {{ s.total|pesos }} ({{ s.pct }})</title></circle>{% endfor %}
+  <text x="90" y="81" text-anchor="middle" font-size="11" fill="var(--muted)">Gasto total</text>
+  <text class="num" x="90" y="102" text-anchor="middle" font-size="16.5" font-weight="700" fill="currentColor">{{ g.total|kfmt }}</text>
+</svg>
+{% endlocalize %}

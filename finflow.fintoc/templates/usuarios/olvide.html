@@ -1,0 +1,12 @@
+{% extends 'usuarios/marco.html' %}
+{% block titulo_card %}¿Olvidaste tu contraseña?{% endblock %}
+{% block sub %}Escribe el correo de tu cuenta y te enviamos un enlace seguro para crear una nueva.{% endblock %}
+{% block formulario %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include 'usuarios/campo.html' with campo=form.email %}
+  {% include 'usuarios/errores.html' %}
+  <button class="btn btn-primary w-100 py-2" type="submit">Enviar enlace de recuperación</button>
+</form>
+<p class="small text-center mt-4 mb-0"><a href="{% url 'entrar' %}">Volver a iniciar sesión</a></p>
+{% endblock %}

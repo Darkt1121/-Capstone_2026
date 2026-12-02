@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-PUBLIC_DIR = BASE_DIR / 'public'   # la página (index.html, css/ y js/)
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 if not SECRET_KEY:
@@ -24,7 +23,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'core',
+    'usuarios',
+    'finanzas',
+    'integraciones',
 ]
 
 MIDDLEWARE = [
@@ -42,13 +43,15 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'finanzas.contexto.panel',
+                'integraciones.contexto.asistente',
             ],
         },
     },
@@ -69,7 +72,8 @@ DATABASES = {
 }
 
 # Usuarios: modelo propio (entran con su correo). Contraseñas con hash scrypt; nunca se guarda la contraseña.
-AUTH_USER_MODEL = 'core.Usuario'
+AUTH_USER_MODEL = 'usuarios.Usuario'
+LOGIN_URL = 'entrar'
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.ScryptPasswordHasher',
     'django.contrib.auth.hashers.PBKDF2PasswordHasher',
@@ -120,6 +124,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Servicios externos (las claves quedan solo en el servidor).

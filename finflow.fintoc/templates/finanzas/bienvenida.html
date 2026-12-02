@@ -1,0 +1,36 @@
+{% extends 'acceso.html' %}
+{% load finflow %}
+{% block panel %}
+<div class="card"><div class="card-body p-4 p-sm-5">
+  {% include 'finanzas/pasos.html' with paso=1 %}
+  <h1 class="h3 fw-bold mb-2">Antes de empezar</h1>
+  <p class="small text-body-secondary mb-4">Elige cómo quieres usar tu panel y confirma el nombre del titular de tus cartolas.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <span class="form-label small d-block">¿Para qué usarás FinFlow?</span>
+      <div class="row g-2" role="radiogroup" aria-label="Enfoque del panel">
+        {% for opcion in form.modo %}
+        <div class="col-6"><label class="landing-mode-pill pill-{{ opcion.data.value }} w-100 text-start {% if form.modo.value == opcion.data.value %}active{% endif %}">
+          {{ opcion.tag }}
+          <span class="icon" aria-hidden="true">{% if opcion.data.value == 'negocio' %}{% icono 'briefcase' %}{% else %}{% icono 'user' %}{% endif %}</span>
+          <span><strong class="d-block">{{ opcion.choice_label }}</strong><small class="text-body-secondary">{% if opcion.data.value == 'negocio' %}Independiente / SII{% else %}Gastos y ahorro{% endif %}</small></span>
+        </label></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small" for="{{ form.titular.id_for_label }}">Tu nombre tal como aparece en tu cartola</label>
+      {{ form.titular }}
+      {% for e in form.titular.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      <div class="form-text">Lo usamos exclusivamente para reconocer transferencias entre tus cuentas.</div>
+    </div>
+    <div class="subtile mb-4"><div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" name="consentimiento" id="consent" {% if form.consentimiento.value %}checked{% endif %}>
+      <label class="form-check-label small text-body-secondary" for="consent">Leí la <a href="{% url 'politica' %}">política de privacidad</a> y autorizo expresamente a FinFlow a guardar y analizar los movimientos de las cartolas que yo suba o del banco que yo conecte (a través de Fintoc, solo lectura), para clasificarlos y proyectar mi saldo. Sé que son datos sobre mi situación económica. FinFlow no ve ni guarda mi clave bancaria. Puedo exportar o borrar mis datos y retirar esta autorización cuando quiera. El asistente usa un servicio externo de IA en Estados Unidos y solo recibe un resumen de mis números, sin nombres ni RUT.</label>
+      {% for e in form.consentimiento.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    </div></div>
+    <button class="btn btn-primary w-100 py-2" type="submit">Continuar al paso 2 →</button>
+  </form>
+</div></div>
+{% endblock %}

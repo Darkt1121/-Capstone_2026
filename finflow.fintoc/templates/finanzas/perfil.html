@@ -1,0 +1,54 @@
+{% extends 'app.html' %}
+{% load finflow %}
+{% block titulo %}Perfil · FinFlow{% endblock %}
+{% block contenido %}
+<div class="border-bottom pb-3 mb-4"><h1 class="h2 fw-bold mb-1">Perfil</h1><p class="small text-body-secondary mb-0">Tus cuentas sincronizadas, modo de uso, portabilidad en CSV y control de privacidad.</p></div>
+<div class="row g-3">
+  <div class="col-lg-6 d-flex flex-column gap-3">
+    <div class="card">
+      <div class="card-header">Tu cuenta y enfoque</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div><div class="small text-body-secondary">Modo del panel</div><strong>{% if modo == 'personal' %}Finanzas Personales{% else %}Negocio / Independiente{% endif %}</strong></div>
+          <form method="post" action="{% url 'cambiar_modo' %}" class="btn-group btn-group-sm" role="group" aria-label="Cambiar modo del panel">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button name="modo" value="negocio" class="btn {% if modo == 'negocio' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Negocio</button>
+            <button name="modo" value="personal" class="btn {% if modo == 'personal' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Personal</button>
+          </form>
+        </li>
+        <li class="list-group-item"><div class="small text-body-secondary">Titular en tus cartolas</div><strong>{{ sit.estado.holder }}</strong></li>
+        <li class="list-group-item"><div class="small text-body-secondary">Acceso</div>{{ user.email }}
+          {% if not es_demo %}{% if user.correo_confirmado %} <span class="badge badge-negocio">Correo confirmado</span>{% else %} <span class="badge badge-review">Correo sin confirmar</span>
+            <form method="post" action="{% url 'reenviar_correo' %}" class="d-inline">{% csrf_token %}<button class="btn btn-link btn-sm p-0 align-baseline">Reenviar correo</button></form>{% endif %}{% endif %}</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Cuentas</span>{% if not llena %}<a class="btn btn-link btn-sm p-0" href="{% url 'agregar_cuenta' %}">Agregar cuenta</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for b in cuentas %}<li class="list-group-item d-flex justify-content-between align-items-center gap-3"><div><strong>{{ b.name }}</strong><div class="small text-body-secondary num">{{ b.balance|pesos }} · hasta el {{ b.lastDate|fecha_corta }}</div></div>
+        <form method="post" action="{% url 'quitar_cuenta' b.id %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" aria-label="Quitar {{ b.name }}">Quitar</button></form></li>{% endfor %}</ul>
+      <div class="card-body">
+        {% if fintoc_conectado %}<div class="d-flex flex-wrap gap-2 mb-2">
+          <form method="post" action="{% url 'fintoc_actualizar' %}">{% csrf_token %}<button class="btn btn-outline-primary btn-sm">Actualizar desde el banco</button></form>
+          <form method="post" action="{% url 'fintoc_desvincular' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Desconectar el banco</button></form>
+        </div>{% endif %}
+        <div class="form-text mt-0">Hasta 3 cuentas. Al volver a subir una cartola, los movimientos repetidos se ignoran.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 d-flex flex-column gap-3">
+    <div class="card"><div class="card-body">
+      <h2 class="h6">Tus datos</h2>
+      <p class="small text-body-secondary">Puedes llevarte todos tus movimientos clasificados o borrar tu cuenta con todo lo que contiene. {% if fecha_consentimiento %}Aceptaste la <a href="{% url 'politica' %}">política de privacidad</a> el {{ fecha_consentimiento }}.{% else %}<a href="{% url 'politica' %}">Política de privacidad</a>{% endif %}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'reporte' %}">{% if modo == 'personal' %}Reporte mensual{% else %}Reporte negocio vs. personal{% endif %}</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% if csv %}?{% else %}?exportar=1{% endif %}">Exportar mis datos (CSV)</a>
+        <a class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1" href="?borrar=1">{% icono 'trash' %}Borrar mi cuenta y mis datos</a>
+      </div>
+      {% if csv %}<textarea class="form-control font-monospace small mt-3" rows="8" readonly aria-label="Tus datos en CSV">{{ csv }}</textarea><div class="small text-body-secondary mt-2">Selecciónalo y cópialo con Ctrl+C.</div>{% endif %}
+      {% if confirmar_borrar %}<div class="alert alert-danger mt-3 mb-0"><strong>¿Borrar todo?</strong><p class="mb-2">Se eliminan tu cuenta, tus cartolas, tus correcciones y tus alertas. No se puede deshacer.</p>
+        <div class="d-flex flex-wrap gap-2"><form method="post" action="{% url 'borrar_usuario' %}">{% csrf_token %}<button class="btn btn-danger btn-sm">Sí, borrar todo</button></form><a class="btn btn-outline-secondary btn-sm" href="{% url 'perfil' %}">Cancelar</a></div></div>{% endif %}
+    </div></div>
+    <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Cerrar sesión</button></form>
+  </div>
+</div>
+{% endblock %}

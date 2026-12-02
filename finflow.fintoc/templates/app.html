@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load finflow %}
+{% comment %}Marco del panel: menú lateral, barra superior (modo, notificaciones y asistente) y menú inferior en el celular.{% endcomment %}
+{% block cuerpo %}
+<div class="d-flex">
+  <nav class="rail d-none d-lg-flex flex-column align-items-center gap-1 py-3 border-end" aria-label="Navegación principal">
+    <div class="mb-3"><span class="brand-mark" title="FinFlow">{% icono 'logo' %}</span></div>
+    {% include 'menu.html' %}
+    <span class="avatar mt-auto mb-5" title="{{ user.nombre }}">{{ iniciales }}</span>
+  </nav>
+  <div class="flex-grow-1 app-col">
+    <header class="app-top glass-bar d-flex align-items-center gap-2 px-3 px-lg-4 border-bottom">
+      <span class="d-lg-none">{% include 'marca.html' %}</span>
+      <nav class="d-none d-lg-block small" aria-label="Estás en"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'inicio' %}">Inicio</a></li>
+        <li class="breadcrumb-item active fw-medium" aria-current="page">{{ titulo_pantalla }}</li>
+      </ol></nav>
+      <form method="post" action="{% url 'cambiar_modo' %}" class="topbar-mode-switch d-inline-flex align-items-center ms-1" role="group" aria-label="Modo Negocio o Personal">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button name="modo" value="negocio" class="topbar-mode-btn mode-neg {% if modo == 'negocio' %}active{% endif %}" aria-pressed="{% if modo == 'negocio' %}true{% else %}false{% endif %}" title="Modo Negocio / Independiente">{% icono 'briefcase' %}<span>Negocio</span></button>
+        <button name="modo" value="personal" class="topbar-mode-btn mode-per {% if modo == 'personal' %}active{% endif %}" aria-pressed="{% if modo == 'personal' %}true{% else %}false{% endif %}" title="Modo Finanzas Personales">{% icono 'user' %}<span>Personal</span></button>
+      </form>
+      {% if es_demo %}
+      <div class="d-inline-flex align-items-center gap-2 ms-1">
+        <a class="btn btn-sm btn-primary d-none d-sm-inline-block" href="{% url 'registro' %}">Crear mi cuenta</a>
+        <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="btn btn-sm btn-link text-body-secondary px-1">Salir</button></form>
+      </div>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-secondary position-relative d-inline-flex align-items-center ms-auto" href="{% url 'notificaciones' %}" aria-label="Notificaciones{% if sin_leer %}: {{ sin_leer }} sin leer{% endif %}">{% icono 'bell' %}{% if sin_leer %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">{{ sin_leer }}</span>{% endif %}</a>
+      <form method="post" action="{% url 'panel_asistente' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-sm copilot-btn {% if chat %}active{% endif %} d-inline-flex align-items-center gap-2" aria-expanded="{% if chat %}true{% else %}false{% endif %}" aria-controls="chat">
+          <span class="copilot-avatar">{% icono 'bot' %}<i class="copilot-online" aria-hidden="true"></i></span>
+          <span class="d-none d-sm-inline copilot-label">Pregúntale a FinFlow</span>
+          <span class="d-sm-none small fw-bold">IA</span>
+        </button>
+      </form>
+    </header>
+    {% if es_demo %}
+    <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 py-2 px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+      <span>Estás viendo datos de ejemplo, solo para mirar.</span>
+      <a class="btn btn-primary btn-sm" href="{% url 'registro' %}">Crear mi cuenta</a>
+    </div>
+    {% endif %}
+    <main class="px-3 px-lg-4 py-4 app-main"><div class="mx-auto" style="max-width:1200px">{% block contenido %}{% endblock %}</div></main>
+  </div>
+  {% if chat %}{% include 'integraciones/panel.html' %}{% endif %}
+</div>
+<nav class="navbar fixed-bottom glass-bar border-top d-lg-none p-0 bottom-nav" aria-label="Navegación principal"><div class="nav nav-fill w-100">{% include 'menu.html' %}</div></nav>
+{% endblock %}
