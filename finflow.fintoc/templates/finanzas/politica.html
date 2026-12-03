@@ -1,21 +1,26 @@
 {% extends 'base.html' %}
 {% block titulo %}Política de privacidad · FinFlow{% endblock %}
 {% block cuerpo %}
+<!-- Barra superior -->
 <div class="glass-bar border-bottom sticky-top">
   <div class="container d-flex align-items-center justify-content-between py-2" style="max-width:800px">
     <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 touch-btn" href="{% if user.is_authenticated %}{% url 'perfil' %}{% else %}{% url 'portada' %}{% endif %}">← Volver</a>
     <span class="small text-body-secondary fw-medium">Privacidad y protección de datos</span>
   </div>
 </div>
+<!-- Texto de la política -->
 <div class="container py-4 py-md-5" style="max-width:800px">
   <div class="card p-4 p-md-5">
+    <!-- Título y versión -->
     <span class="eyebrow-pill mb-3 align-self-start">Documento legal</span>
     <h1 class="h2 fw-bold mb-2">Política de privacidad</h1>
     <p class="text-body-secondary small mb-4 pb-3 border-bottom">Versión <span class="num fw-semibold">{{ version }}</span>. Rige el tratamiento de tus datos según la ley chilena de protección de datos personales (ley N° 19.628, modificada por la ley N° 21.719).</p>
     <div class="legal-prose">
+        <!-- Quiénes somos -->
         <h2 class="h5 mt-2">Quiénes somos</h2>
         <p>FinFlow es un proyecto de título de Ingeniería en Informática de Duoc UC, sede San Joaquín. Los responsables de tus datos son sus integrantes: Johan Huamanchumo, Kevin Sanchez y Camilo Ponce.{% if contacto %} Para consultas o para ejercer tus derechos, escribe a {{ contacto }}.{% endif %}</p>
 
+        <!-- Qué datos guardamos -->
         <h2 class="h5 mt-4">Qué datos guardamos</h2>
         <ul>
           <li><strong>De tu cuenta</strong>: tu nombre y tu correo. Si usas contraseña, guardamos solo su hash, nunca la contraseña.</li>
@@ -27,6 +32,7 @@
         </ul>
         <p>Estos datos muestran tu situación económica, y la ley los trata como <strong>datos sensibles</strong>. Por eso te pedimos tu consentimiento expreso antes de guardarlos.</p>
 
+        <!-- Qué no guardamos -->
         <h2 class="h5 mt-4">Qué no pedimos ni guardamos</h2>
         <ul>
           <li>La clave de tu banco. Si conectas tu banco, la escribes en la ventana de Fintoc y FinFlow no la ve.</li>
@@ -34,13 +40,16 @@
           <li>El archivo de tu cartola. Se lee en memoria y solo se guardan los movimientos.</li>
         </ul>
 
+        <!-- Para qué los usamos -->
         <h2 class="h5 mt-4">Para qué los usamos</h2>
         <p>Solo para mostrarte tus números: juntar tus cuentas, clasificar tus movimientos, reconocer los traspasos entre tus propias cuentas y proyectar tu saldo. No los vendemos, no los cedemos y no los usamos para publicidad.</p>
         <p>La clasificación y la proyección son automáticas. Sirven para informarte y no deciden nada sobre ti; puedes corregir cualquier clasificación.</p>
 
+        <!-- Datos de otras personas -->
         <h2 class="h5 mt-4">Datos de otras personas</h2>
         <p>En tus cartolas aparecen los nombres de quienes te transfieren o reciben plata de ti. Los usamos solo para mostrarte tus propios movimientos, y nadie más que tú los ve.</p>
 
+        <!-- Con quién se comparten -->
         <h2 class="h5 mt-4">Con quién se comparten</h2>
         <ul>
           <li><strong>Fintoc</strong> (empresa chilena), solo si conectas tu banco: es quien se comunica con el banco.</li>
@@ -48,9 +57,11 @@
         </ul>
         <p>Chile todavía no ha declarado qué países tienen un nivel adecuado de protección de datos. Por eso al asistente le enviamos lo mínimo, y puedes usar FinFlow sin usarlo.</p>
 
+        <!-- Cuánto tiempo los guardamos -->
         <h2 class="h5 mt-4">Cuánto tiempo los guardamos</h2>
         <p>Mientras tengas tu cuenta. Si la borras, tus datos se eliminan de la base de datos en ese momento.</p>
 
+        <!-- Cómo los protegemos -->
         <h2 class="h5 mt-4">Cómo los protegemos</h2>
         <ul>
           <li>Cada persona ve solo sus propios datos.</li>
@@ -60,6 +71,7 @@
         </ul>
         <p>Si ocurre una filtración que afecte tus datos, te avisaremos a ti y a la autoridad sin demora, con lo que pasó y lo que hicimos.</p>
 
+        <!-- Tus derechos -->
         <h2 class="h5 mt-4">Tus derechos</h2>
         <ul>
           <li><strong>Acceso y portabilidad</strong>: en tu Perfil, "Exportar mis datos" te entrega tus movimientos en CSV.</li>
@@ -69,6 +81,7 @@
         </ul>
         <p>Si no te respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales cuando entre en funciones.</p>
 
+        <!-- Cambios a la política -->
         <h2 class="h5 mt-4">Cambios a esta política</h2>
         <p class="mb-0">Si la cambiamos, publicaremos aquí la nueva versión y te pediremos aceptarla de nuevo antes de seguir.</p>
     </div>

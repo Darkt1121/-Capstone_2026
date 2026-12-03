@@ -1,14 +1,23 @@
-{% load finflow l10n %}{% localize off %}{% comment %}Gráfico de la proyección a 4 semanas. "g" viene de finanzas.servicios.graficos.proyeccion().{% endcomment %}
+{% load finflow l10n %}{% localize off %}<!-- Gráfico de la proyección a 4 semanas. "g" viene de finanzas.servicios.graficos.proyeccion(). -->
 <div class="chart-int"><svg class="ff-chart" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="{{ g.aria }}">
+  <!-- Degradado de la banda -->
   <defs><linearGradient id="ff-grad-{{ id }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.03"/></linearGradient></defs>
+  <!-- Líneas guía -->
   {% for t in g.grilla %}<line x1="{{ g.pad_l }}" x2="{{ g.x_fin }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="var(--line)" stroke-width="1"/><text x="{{ g.x_texto }}" y="{{ t.y_texto }}" text-anchor="end" font-size="11" fill="var(--faint)">{{ t.texto }}</text>{% endfor %}
+  <!-- Banda de escenarios -->
   <polygon class="ff-band" points="{{ g.banda }}" fill="url(#ff-grad-{{ id }})"/>
+  <!-- Línea del mínimo -->
   <line x1="{{ g.pad_l }}" x2="{{ g.x_fin }}" y1="{{ g.y_minimo }}" y2="{{ g.y_minimo }}" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="5 5"/>
   <text x="{{ g.x_fin }}" y="{{ g.y_minimo_texto }}" text-anchor="end" font-size="{{ g.tam_letra }}" fill="var(--danger)">Tu mínimo {{ g.minimo|pesos }}</text>
+  <!-- Saldo probable -->
   <polyline class="ff-line" points="{{ g.linea }}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Puntos semanales -->
   {% for q in g.puntos %}<circle class="ff-pt" cx="{{ q.x }}" cy="{{ q.y }}" r="3.6" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"><title>{{ q.v|pesos }}</title></circle>{% endfor %}
+  <!-- Punto final -->
   {% if g.fin %}<circle cx="{{ g.fin.x }}" cy="{{ g.fin.y }}" r="6" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle class="ff-pt-end" cx="{{ g.fin.x }}" cy="{{ g.fin.y }}" r="4.2" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>{% endif %}
+  <!-- Punto de alerta -->
   {% if g.alerta %}<circle cx="{{ g.alerta.x }}" cy="{{ g.alerta.y }}" r="7" fill="none" stroke="var(--warn)" stroke-width="2"/><circle cx="{{ g.alerta.x }}" cy="{{ g.alerta.y }}" r="5.5" fill="var(--bg)" stroke="var(--warn)" stroke-width="3"/>{% endif %}
+  <!-- Etiquetas del eje -->
   {% for e in g.etiquetas %}<text x="{{ e.x }}" y="{{ g.y_etiqueta }}" text-anchor="{{ e.ancla }}" font-size="{{ g.tam_letra }}" fill="var(--muted)"><title>{{ e.titulo.titulo }}: {{ e.titulo.detalle }}</title>{{ e.texto }}</text>{% endfor %}
 </svg></div>
 {% endlocalize %}

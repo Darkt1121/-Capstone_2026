@@ -1,18 +1,19 @@
-"""Datos de los gráficos (traducidos de public/js/graficos). Python calcula los puntos y las plantillas
-dibujan el SVG; no hay JavaScript."""
+# Datos de los gráficos (traducidos de public/js/graficos). Python calcula los puntos y las plantillas
+# dibujan el SVG; no hay JavaScript.
 
 import math
 
 from .util import add_days, cap, diff_days, fmt, kfmt, month_key, short_date, ultimo_dia
 
 
+# Separación "redonda" de las líneas de la grilla (1, 2, 2,5, 5 o 10 por potencia de 10).
 def _paso(lo, hi):
-    """Separación "redonda" de las líneas de la grilla (1, 2, 2,5, 5 o 10 por potencia de 10)."""
     raw = (hi - lo) / 3
     mag = 10 ** math.floor(math.log10(raw or 1)) if raw > 0 else 1
     return next(k * mag for k in (1, 2, 2.5, 5, 10) if k * mag >= raw)
 
 
+# Líneas guía del eje vertical.
 def _grilla(lo, hi, y):
     paso = _paso(lo, hi)
     out, v = [], math.ceil(lo / paso) * paso
@@ -22,6 +23,7 @@ def _grilla(lo, hi, y):
     return out
 
 
+# Frase que resume la proyección.
 def frase(p):
     if not p['enough']:
         return 'Con menos de 3 meses de historia mostramos solo tus gastos e ingresos fijos.'
@@ -30,8 +32,8 @@ def frase(p):
     return 'En los 20 de cada 20 escenarios tu saldo se mantiene sobre tu mínimo.'
 
 
+# Gráfico de la proyección a 4 semanas: banda de rango, línea del saldo probable y tu mínimo.
 def proyeccion(d, w=640, h=260, compact=False):
-    """Gráfico de la proyección a 4 semanas: banda de rango, línea del saldo probable y tu mínimo."""
     p = d['proj']
     pad_l, pad_r, pad_t, pad_b = (8, 16, 18, 30) if compact else (64, 28, 18, 30)
     xs = [pad_l + i * (w - pad_l - pad_r) / 4 for i in range(5)]
@@ -40,6 +42,7 @@ def proyeccion(d, w=640, h=260, compact=False):
     span = hi - lo or 1
     lo, hi = lo - span * 0.08, hi + span * 0.08
 
+    # Posición vertical de un valor.
     def y(v):
         return pad_t + (hi - v) / (hi - lo) * (h - pad_t - pad_b)
 
@@ -70,9 +73,9 @@ def proyeccion(d, w=640, h=260, compact=False):
     }
 
 
+# Gráfico de líneas. series: [{'name', 'color', 'dash', 'vals': [número o None]}];
+# etiquetas: función i -> texto del eje X.
 def lineas(series, n, etiquetas, aria, w=460, h=220, zero=False, area=False):
-    """Gráfico de líneas. series: [{'name', 'color', 'dash', 'vals': [número o None]}];
-    etiquetas: función i -> texto del eje X."""
     pad_l, pad_r, pad_t, pad_b = 54, 14, 14, 26
     vals = [v for s in series for v in s['vals'] if v is not None] or [0]
     lo, hi = min(vals), max(vals)
@@ -83,9 +86,11 @@ def lineas(series, n, etiquetas, aria, w=460, h=220, zero=False, area=False):
         lo -= span * 0.08
     hi += span * 0.08
 
+    # Posición horizontal de un punto.
     def x(i):
         return pad_l + (0 if n <= 1 else i * (w - pad_l - pad_r) / (n - 1))
 
+    # Posición vertical de un valor.
     def y(v):
         return pad_t + (hi - v) / (hi - lo) * (h - pad_t - pad_b)
 
@@ -107,8 +112,8 @@ def lineas(series, n, etiquetas, aria, w=460, h=220, zero=False, area=False):
     }
 
 
+# Dona de gastos por categoría.
 def dona(items, total):
-    """Dona de gastos por categoría."""
     r = 70
     c = 2 * math.pi * r
     off, segs = 0, []
@@ -120,8 +125,8 @@ def dona(items, total):
     return {'segmentos': segs, 'circunferencia': f'{c:.2f}', 'total': total}
 
 
+# Gastos del período por categoría. Las 5 principales tienen color propio; el resto va a "Otros".
 def gastos_por_categoria(txs, desde, hasta, cats, scope=None):
-    """Gastos del período por categoría. Las 5 principales tienen color propio; el resto va a "Otros"."""
     by_raw = {}
     for t in txs:
         if t['internal'] or t['amount'] >= 0 or t['date'] < desde or t['date'] > hasta:
@@ -140,8 +145,8 @@ def gastos_por_categoria(txs, desde, hasta, cats, scope=None):
     return sorted(lista, key=lambda g: (g['tag'] == 'otros', -g['total']))
 
 
+# Saldo total de cada día del período (sumando todas las cuentas).
 def serie_saldo(accounts, desde, hasta):
-    """Saldo total de cada día del período (sumando todas las cuentas)."""
     dias = diff_days(desde, hasta) + 1
     total = [0] * dias
     for a in accounts:
@@ -164,8 +169,8 @@ def serie_saldo(accounts, desde, hasta):
     return total
 
 
+# Gasto acumulado de un mes, día a día (sin traspasos propios). Hasta "hasta_dia" si el mes va en curso.
 def gasto_acumulado(txs, ym, hasta_dia=None, scope=None):
-    """Gasto acumulado de un mes, día a día (sin traspasos propios). Hasta "hasta_dia" si el mes va en curso."""
     dias = ultimo_dia(int(ym[:4]), int(ym[5:7]))
     por_dia = [0] * dias
     for t in txs:
@@ -178,8 +183,8 @@ def gasto_acumulado(txs, ym, hasta_dia=None, scope=None):
     return out
 
 
+# Gasto acumulado del mes en curso vs. el mes anterior, para el gráfico "Ritmo del mes".
 def ritmo(txs, today, scope=None):
-    """Gasto acumulado del mes en curso vs. el mes anterior, para el gráfico "Ritmo del mes"."""
     from .util import month_name, prev_month
 
     ym = month_key(today)
@@ -198,8 +203,8 @@ def ritmo(txs, today, scope=None):
             'dif': gasto_hoy - antes_misma, 'grafico': grafico}
 
 
+# Calendario de gastos del mes: cada día con su gasto y su intensidad (0 a 4).
 def calendario(txs, ym, today, dia_sel=None):
-    """Calendario de gastos del mes: cada día con su gasto y su intensidad (0 a 4)."""
     import datetime
 
     y, m = int(ym[:4]), int(ym[5:7])

@@ -1,8 +1,7 @@
-"""Cartolas en PDF de BancoEstado y MACHBANK (pueden venir con clave).
-
-El texto del PDF no dice si un monto entra o sale, porque se pierde la columna: se deduce con el saldo
-(si sube es un ingreso y si baja es un gasto).
-"""
+# Cartolas en PDF de BancoEstado y MACHBANK (pueden venir con clave).
+#
+# El texto del PDF no dice si un monto entra o sale, porque se pierde la columna: se deduce con el saldo
+# (si sube es un ingreso y si baja es un gasto).
 
 import io
 import re
@@ -13,8 +12,8 @@ A, I = re.A, re.I
 MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
 
 
+# ¿El PDF no abrió por la clave? pdfplumber envuelve el error de pdfminer, así que se revisa la cadena.
 def _es_clave(error):
-    """¿El PDF no abrió por la clave? pdfplumber envuelve el error de pdfminer, así que se revisa la cadena."""
     while error is not None:
         if type(error).__name__ in ('PDFPasswordIncorrect', 'PDFEncryptionError'):
             return True
@@ -22,9 +21,9 @@ def _es_clave(error):
     return False
 
 
+# Texto del PDF, página por página (separadas por \f). Las líneas se arman de arriba hacia abajo y,
+# dentro de cada línea, de izquierda a derecha. La clave solo se usa para abrir el archivo.
 def texto_de_pdf(datos, clave=''):
-    """Texto del PDF, página por página (separadas por \\f). Las líneas se arman de arriba hacia abajo y,
-    dentro de cada línea, de izquierda a derecha. La clave solo se usa para abrir el archivo."""
     import pdfplumber
 
     try:
@@ -48,10 +47,12 @@ def texto_de_pdf(datos, clave=''):
         raise ErrorCartola('No pudimos leer el PDF.')
 
 
+# Lee los movimientos desde el texto de un PDF.
 def parse_pdf_statement(text):
     paginas = [re.sub(r'\s+', ' ', p) for p in str(text).split('\f')]
     todo = ' '.join(paginas)
 
+    # Busca un dato en todo el texto del PDF.
     def dato(rx, n=1, flags=I | A):
         m = re.search(rx, todo, flags)
         return m.group(n) if m else None

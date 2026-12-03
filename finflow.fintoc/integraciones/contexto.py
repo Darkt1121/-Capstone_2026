@@ -1,4 +1,4 @@
-"""Panel del asistente al costado de las pantallas del panel (si el usuario lo dejó abierto)."""
+# Panel del asistente al costado de las pantallas del panel (si el usuario lo dejó abierto).
 
 from django.urls import Resolver404, resolve
 
@@ -9,6 +9,7 @@ PANTALLAS = {'inicio': 'inicio', 'movimientos': 'movimientos', 'movimiento': 'mo
              'plan': 'plan', 'reporte': 'reporte', 'calendario': 'calendario', 'perfil': 'perfil', 'notificaciones': 'inicio'}
 
 
+# Datos del panel del asistente para las plantillas.
 def asistente(request):
     from .views import PANEL, datos_panel
 

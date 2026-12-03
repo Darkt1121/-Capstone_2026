@@ -1,5 +1,5 @@
-"""Lectores de cartolas: dan lo mismo que la página original con CSV y texto de PDF, y además leen
-Excel (.xlsx) y PDF de verdad en el servidor."""
+# Lectores de cartolas: dan lo mismo que la página original con CSV y texto de PDF, y además leen
+# Excel (.xlsx) y PDF de verdad en el servidor.
 
 import io
 from pathlib import Path
@@ -15,7 +15,9 @@ from .oraculo import normal, oraculo
 FIXTURES = Path(__file__).resolve().parent.parent / 'fixtures'
 
 
+# Los lectores dan lo mismo que la página.
 class IgualQueLaPaginaTest(SimpleTestCase):
+    # Compara cada caso con su resultado esperado.
     def revisar(self, funcion, casos):
         for nombre, caso in casos:
             with self.subTest(caso=nombre):
@@ -27,22 +29,26 @@ class IgualQueLaPaginaTest(SimpleTestCase):
                     self.assertEqual(str(e.exception), caso['error'])
                     self.assertEqual(e.exception.code, caso['code'])
 
+    # Prueba la lectura de montos.
     def test_montos(self):
         self.revisar(parse_amount, [(c['entrada'], c) for c in oraculo()['lectores']['montos']])
 
+    # Prueba la lectura de fechas.
     def test_fechas(self):
         self.revisar(parse_date, [(c['entrada'], c) for c in oraculo()['lectores']['fechas']])
 
+    # Prueba la lectura de cartolas CSV.
     def test_csv(self):
         lect = oraculo()['lectores']
         self.revisar(parse_statement, list(lect['csv'].items()) + list(lect['csv_malos'].items()))
 
+    # Prueba la lectura de texto de PDF.
     def test_texto_de_pdf(self):
         self.revisar(parse_pdf_statement, list(oraculo()['lectores']['pdf'].items()))
 
 
+# Un PDF mínimo con una línea de texto por elemento (de arriba hacia abajo); las páginas van separadas por None.
 def pdf_simple(lineas):
-    """Un PDF mínimo con una línea de texto por elemento (de arriba hacia abajo); las páginas van separadas por None."""
     paginas, actual = [], []
     for l in lineas + [None]:
         if l is None:
@@ -71,12 +77,15 @@ def pdf_simple(lineas):
     return salida.getvalue()
 
 
+# Pruebas con archivos reales.
 class ArchivosTest(SimpleTestCase):
+    # Lee el CSV de ejemplo.
     def test_csv_de_ejemplo(self):
         r = leer_cartola('cartola.csv', (FIXTURES / 'ejemplo-cuentarut.csv').read_bytes())
         self.assertEqual(normal(r), normal(oraculo()['lectores']['csv']['rut']['ok']))
         self.assertTrue(r['check']['ok'])
 
+    # Lee una cartola en Excel.
     def test_excel(self):
         from datetime import datetime
 
@@ -94,12 +103,14 @@ class ArchivosTest(SimpleTestCase):
                          [('2026-09-01', 'PAGO JUMBO; LAS CONDES', -10000, 90000), ('2026-09-02', 'TRANSF DE CLIENTE SPA', 50000, 140000)])
         self.assertTrue(r['check']['ok'])
 
+    # Excel dañado o en formato antiguo.
     def test_excel_danado_y_formato_antiguo(self):
         with self.assertRaisesMessage(ErrorCartola, 'No pudimos leer el Excel.'):
             leer_cartola('a.xlsx', b'no es un excel')
         with self.assertRaisesMessage(ErrorCartola, '.xls'):
             leer_cartola('a.xls', b'')
 
+    # Lee un PDF de BancoEstado.
     def test_pdf_bancoestado(self):
         pdf = pdf_simple(['BancoEstado CuentaRUT', 'Fecha Inicio 01/11/2025', 'Saldo Anterior $ 100.000',
                           '05/Nov 8047148 TEF DE JUAN PEREZ $20.000 $120.000', '20/Dic 8047149 COMPRA LIDER $15.000 $105.000',
@@ -112,14 +123,18 @@ class ArchivosTest(SimpleTestCase):
                           ('2026-01-03', 'PAGO NETFLIX', -9490)])
         self.assertTrue(r['check']['ok'])
 
+    # Archivo que no es un PDF.
     def test_pdf_que_no_es_pdf(self):
         with self.assertRaisesMessage(ErrorCartola, 'No pudimos leer el PDF.'):
             leer_cartola('x.pdf', b'hola')
 
+    # PDF protegido con clave.
     def test_pdf_con_clave(self):
+        # Error falso de clave incorrecta.
         class PDFPasswordIncorrect(Exception):
             pass
 
+        # Simula un PDF que no abre.
         def abrir(*a, **k):
             try:
                 raise PDFPasswordIncorrect()

@@ -1,4 +1,4 @@
-"""Clasificación: reglas fijas, reglas del usuario, comercio y categorías."""
+# Clasificación: reglas fijas, reglas del usuario, comercio y categorías.
 
 import re
 
@@ -26,8 +26,8 @@ RULES = [
 COMPANY = re.compile(r'\b(SPA|LTDA|LIMITADA|EIRL|S\.?A\.?)\b', A)
 
 
+# Clave de contraparte para las reglas personales: glosa sin números ni prefijos.
 def counterparty_key(description):
-    """Clave de contraparte para las reglas personales: glosa sin números ni prefijos."""
     s = re.sub(r'^(PAGO EN|PAGO|COMPRA|PAC|TRANSF(ERENCIA)?( RECIBIDA| ENVIADA)? (DE|A)|COBRO)\s+', '',
                strip(description), count=1)
     s = re.sub(r'\d+', '', s, flags=A)
@@ -51,6 +51,7 @@ COMERCIOS = [(re.compile(r, A), nombre) for r, nombre in [
 ]]
 
 
+# Nombre del comercio según la descripción.
 def merchant(description):
     g = strip(description)
     for rx, nombre in COMERCIOS:
@@ -72,11 +73,12 @@ def merchant(description):
     return {'name': title_case(words), 'key': words if words in g else counterparty_key(description)}
 
 
+# Clave de la contraparte para las marcas que el usuario aplica "a todos": 3 primeras palabras del nombre.
 def person_key(description):
-    """Clave de la contraparte para las marcas que el usuario aplica "a todos": 3 primeras palabras del nombre."""
     return ' '.join(strip(merchant(description)['name']).split(' ')[:3])
 
 
+# Clasifica un movimiento en ámbito y categoría.
 def classify(tx, user_rules, custom_rules):
     desc = tx['description']
     key = counterparty_key(desc)
@@ -108,6 +110,7 @@ def classify(tx, user_rules, custom_rules):
     return {'scope': 'personal', 'tag': None, 'reason': 'sin coincidencias: revísalo', 'source': 'rule', 'review': True}
 
 
+# Categoría según ámbito y signo del monto.
 def category(scope, amount):
     if scope == 'negocio':
         return 'ingreso_negocio' if amount >= 0 else 'gasto_operacional'

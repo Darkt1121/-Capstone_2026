@@ -1,4 +1,4 @@
-"""Datos que usan todas las plantillas del panel: modo, menú, usuario de ejemplo y notificaciones sin leer."""
+# Datos que usan todas las plantillas del panel: modo, menú, usuario de ejemplo y notificaciones sin leer.
 
 from django.urls import resolve, Resolver404
 
@@ -10,6 +10,7 @@ TITULOS = {'inicio': 'Panel', 'movimientos': 'Movimientos', 'movimiento': 'Movim
            'reporte': 'Reporte', 'calendario': 'Calendario', 'perfil': 'Perfil', 'notificaciones': 'Notificaciones', 'asistente': 'Asistente'}
 
 
+# Datos comunes del panel para todas las plantillas.
 def panel(request):
     if not request.user.is_authenticated:
         return {}

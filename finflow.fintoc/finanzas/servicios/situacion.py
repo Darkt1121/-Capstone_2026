@@ -1,5 +1,5 @@
-"""Junta todo lo que necesitan las pantallas: movimientos clasificados, saldos, proyección, resumen del mes,
-salud, SII, presupuestos, metas y avisos. Equivale a derive() de la página."""
+# Junta todo lo que necesitan las pantallas: movimientos clasificados, saldos, proyección, resumen del mes,
+# salud, SII, presupuestos, metas y avisos. Equivale a derive() de la página.
 
 from datetime import date
 
@@ -15,8 +15,8 @@ from .util import month_key, prev_month
 MINIMO_INICIAL = 400000
 
 
+# Los datos calculados a partir de las cuentas (None si no hay cuentas).
 def derivar(accounts, holder, rules, reglas, minimum):
-    """Los datos calculados a partir de las cuentas (None si no hay cuentas)."""
     if not accounts:
         return None
     txs = build_transactions(accounts, holder, rules, reglas)
@@ -38,8 +38,8 @@ def derivar(accounts, holder, rules, reglas, minimum):
             'month': month_summary(txs, ym)}
 
 
+# Lo que el usuario tiene guardado, con la misma forma que usaba la página.
 def estado(usuario):
-    """Lo que el usuario tiene guardado, con la misma forma que usaba la página."""
     from finanzas.models import Ajustes, Cuenta, Movimiento
 
     a = Ajustes.objects.filter(usuario=usuario).first()
@@ -63,18 +63,18 @@ def estado(usuario):
     }
 
 
+# Todo lo que muestran las pantallas. "hoy_real" es la fecha
+# de hoy (por defecto, la del servidor). "modo" reemplaza el guardado (lo usa el usuario de ejemplo, que
+# elige el modo en su sesión). Si el usuario no tiene cuentas, "d" es None.
 def situacion(usuario, sii_retenido=False, ejemplo=False, hoy_real=None, modo=None):
-    """Todo lo que muestran las pantallas. "hoy_real" es la fecha
-    de hoy (por defecto, la del servidor). "modo" reemplaza el guardado (lo usa el usuario de ejemplo, que
-    elige el modo en su sesión). Si el usuario no tiene cuentas, "d" es None."""
     e = estado(usuario)
     if modo:
         e['modo'] = modo
     return armar(e, usuario, sii_retenido, ejemplo, hoy_real)
 
 
+# Lo mismo que situacion(), a partir de un estado ya leído (sirve para probar sin base de datos).
 def armar(e, usuario, sii_retenido=False, ejemplo=False, hoy_real=None):
-    """Lo mismo que situacion(), a partir de un estado ya leído (sirve para probar sin base de datos)."""
     d = derivar(e['accounts'], e['holder'], e['rules'], e['reglas'], e['minimum'])
     out = {'estado': e, 'modo': e['modo'], 'd': d}
     if not d:

@@ -2,11 +2,14 @@
 {% load finflow %}
 {% block titulo %}Proyección · FinFlow{% endblock %}
 {% block contenido %}
+<!-- Encabezado -->
 <div class="border-bottom pb-3 mb-4"><h1 class="h2 fw-bold mb-1">Proyección</h1><p class="small text-body-secondary mb-0">Próximas 4 semanas, desde el {{ d.today|fecha_corta }}.</p></div>
+<!-- Simulador y gráfico -->
 <div class="card card-spotlight mb-3">
   {% include 'finanzas/partes/simulador.html' with s=simulador abierto=True %}
   <div class="px-3 pb-3">
     <div class="form-text mt-2">Pasa el cursor por las semanas del eje para ver el detalle de cada una.</div>
+    <!-- Leyenda del gráfico -->
     <div class="legend d-flex flex-wrap gap-3 small text-body-secondary mt-2">
       <span class="d-inline-flex align-items-center gap-1"><i style="background:var(--accent)"></i>Saldo más probable</span>
       <span class="d-inline-flex align-items-center gap-1"><i style="background:var(--accent);opacity:.35;height:10px"></i>Rango probable (8 de cada 10 escenarios)</span>
@@ -15,12 +18,15 @@
   </div>
 </div>
 <div class="row g-3">
+  <!-- Cobros y pagos que vienen -->
   <div class="col-lg-7"><div class="card">
     <div class="card-header">Lo que viene</div>
     <ul class="list-group list-group-flush">{% for u in p.upcoming %}<li class="list-group-item d-flex justify-content-between gap-3"><div><div class="fw-semibold">{{ u.name|titulo }}</div><div class="small text-body-secondary">{{ u.date|fecha_corta }} · semana {{ u.week }} · <span class="badge {% if u.scope == 'negocio' %}badge-negocio{% else %}badge-personal{% endif %}">{% if u.scope == 'negocio' %}Negocio{% else %}Personal{% endif %}</span>{% if u.change %} {% include 'finanzas/partes/cambio.html' with c=u.change %}{% endif %}</div></div><span class="tx-amt fw-bold num text-nowrap {% if u.amount > 0 %}pos{% endif %}">{{ u.amount|con_signo }}</span></li>{% empty %}<li class="list-group-item text-body-secondary">Aún no detectamos movimientos fijos.</li>{% endfor %}</ul>
     <div class="card-footer small text-body-secondary">Movimientos que se repiten cada mes, detectados en tu historia.</div>
   </div></div>
+  <!-- Columna lateral -->
   <div class="col-lg-5 d-flex flex-column gap-3">
+    <!-- Formulario del saldo mínimo -->
     <div class="card"><div class="card-body">
       <h2 class="h6">Tu mínimo</h2>
       <form method="post" action="{% url 'guardar_minimo' %}">
@@ -30,6 +36,7 @@
       </form>
       <div class="form-text">Te avisamos una sola vez, unos 7 días antes de bajar de este monto.</div>
     </div></div>
+    <!-- Explicación del cálculo -->
     <div class="card"><div class="card-body">
       <h2 class="h6">Cómo se calcula</h2>
       <ol class="small text-body-secondary ps-3 mb-2">

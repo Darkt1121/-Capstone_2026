@@ -2,25 +2,30 @@
 {% load finflow %}
 {% block titulo %}Reporte · FinFlow{% endblock %}
 {% block contenido %}
+<!-- Encabezado -->
 <div class="border-bottom pb-3 mb-4">
   <h1 class="h2 fw-bold mb-1">Reporte negocio vs. personal</h1>
   <p class="small text-body-secondary mb-0">{{ sit.estado.holder }} · {{ r.rows|length }} {% if r.rows|length == 1 %}mes{% else %}meses{% endif %} · datos hasta el {{ sit.d.today|fecha_corta }}</p>
 </div>
+<!-- Tabla mensual negocio y personal -->
 <div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
   <thead><tr><th>Mes</th><th class="text-end">Ingresos negocio</th><th class="text-end">Gastos negocio</th><th class="text-end">Resultado negocio</th><th class="text-end">Ingresos personales</th><th class="text-end">Gastos personales</th></tr></thead>
   <tbody>{% for x in r.rows %}{% include 'finanzas/fila_reporte.html' with etiqueta=x.ym %}{% endfor %}</tbody>
   <tfoot>{% include 'finanzas/fila_reporte.html' with x=r.total etiqueta='Total' fuerte=True %}</tfoot>
 </table></div></div>
 <div class="row g-3">
+  <!-- Gastos del negocio por categoría -->
   <div class="col-lg-7"><div class="card">
     <div class="card-header">Gastos del negocio por categoría</div>
     <div class="card-body d-flex flex-column gap-3">{% for t in por_categoria %}<div><div class="d-flex justify-content-between small mb-1"><span>{{ t.name|cap }}</span><strong class="num">{{ t.total|pesos }}</strong></div><div class="progress" style="height:8px" aria-hidden="true"><div class="progress-bar" style="width:{{ t.ancho }}%"></div></div></div>{% empty %}<p class="small text-body-secondary mb-0">No hay gastos del negocio.</p>{% endfor %}</div>
   </div></div>
+  <!-- Notas del reporte -->
   <div class="col-lg-5"><div class="card"><div class="card-body small text-body-secondary">
     <p>No incluye los traspasos entre tus cuentas ni los movimientos que marcaste como repetidos.</p>
     <p>Usa la clasificación de cada movimiento. Si algo está en el lado equivocado, corrígelo en Movimientos y el reporte se actualiza.</p>
     <p class="mb-0 no-print">Para guardarlo en PDF, imprime esta página (Ctrl+P) y elige "Guardar como PDF".</p>
   </div></div></div>
 </div>
+<!-- Pie al imprimir -->
 <p class="small text-body-secondary mt-3 d-none d-print-block">Generado con FinFlow el {{ hoy|fecha_dmy }}.</p>
 {% endblock %}

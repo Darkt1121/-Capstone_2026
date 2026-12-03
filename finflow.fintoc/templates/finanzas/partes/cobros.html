@@ -1,5 +1,7 @@
-{% load finflow %}<div class="card card-lift h-100">
+<!-- Tarjeta de próximos cobros -->{% load finflow %}<div class="card card-lift h-100">
   <div class="card-header d-flex align-items-center gap-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'bell' %}</span><span>Próximos cobros (7 días)</span></div>
+  <!-- Lista de cobros -->
   <ul class="list-group list-group-flush">{% for c in cobros %}<li class="list-group-item d-flex justify-content-between align-items-center gap-3"><div><div class="fw-semibold">{{ c.name|titulo }}</div><div class="small text-body-secondary">{{ c.cuando }} · {{ c.date|fecha_corta }}{% if c.change %} {% include 'finanzas/partes/cambio.html' with c=c.change %}{% endif %}</div></div><span class="tx-amt fw-bold num text-nowrap">−{{ c.amount|pesos }}</span></li>{% endfor %}</ul>
+  <!-- Nota al pie -->
   <div class="card-footer small text-body-secondary">Detectados en tus pagos recurrentes. Revisa contar con saldo disponible.</div>
 </div>

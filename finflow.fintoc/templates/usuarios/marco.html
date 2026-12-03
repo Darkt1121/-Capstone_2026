@@ -1,10 +1,14 @@
 {% extends 'acceso.html' %}
 {% block panel %}
+<!-- Botón volver al inicio -->
 <a class="btn btn-outline-secondary btn-sm touch-btn mb-3" href="{% url 'portada' %}">← Volver al inicio</a>
+<!-- Tarjeta del formulario de acceso -->
 <div class="card card-spotlight"><div class="card-body p-4 p-sm-5">
   <div class="mb-4">{% include 'marca.html' %}</div>
+  <!-- Título y bajada -->
   <h1 class="h3 fw-bold mb-1">{% block titulo_card %}{% endblock %}</h1>
   <p class="small text-body-secondary mb-4">{% block sub %}{% endblock %}</p>
+  <!-- Formulario de cada pantalla -->
   {% block formulario %}{% endblock %}
 </div></div>
 {% endblock %}

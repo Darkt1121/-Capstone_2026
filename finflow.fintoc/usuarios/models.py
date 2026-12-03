@@ -1,29 +1,29 @@
-"""Usuario de FinFlow: entra con su correo y contraseña (no hay nombre de usuario aparte)."""
+# Usuario de FinFlow: entra con su correo y contraseña (no hay nombre de usuario aparte).
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
 
+# Crea usuarios que entran con su correo (no hay nombre de usuario aparte).
 class UsuarioManager(BaseUserManager):
-    """Crea usuarios que entran con su correo (no hay nombre de usuario aparte)."""
-
     use_in_migrations = True
 
+    # Crea un usuario con correo y contraseña.
     def create_user(self, email, password=None, **extra):
         usuario = self.model(email=self.normalize_email(email).lower(), **extra)
         usuario.set_password(password)
         usuario.save(using=self._db)
         return usuario
 
+    # Crea un administrador.
     def create_superuser(self, email, password=None, **extra):
         extra.setdefault('is_staff', True)
         extra.setdefault('is_superuser', True)
         return self.create_user(email, password, **extra)
 
 
+# Persona que usa FinFlow. Entra con su correo y contraseña.
 class Usuario(AbstractUser):
-    """Persona que usa FinFlow. Entra con su correo y contraseña."""
-
     username = None
     first_name = None
     last_name = None

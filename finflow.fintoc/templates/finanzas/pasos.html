@@ -1,2 +1,2 @@
-{% load finflow %}<div class="d-flex justify-content-between align-items-center mb-2"><span class="small text-body-secondary fw-medium">Paso {{ paso }} de 2</span>{% include 'marca.html' %}</div>
+<!-- Indicador de pasos de la configuración -->{% load finflow %}<div class="d-flex justify-content-between align-items-center mb-2"><span class="small text-body-secondary fw-medium">Paso {{ paso }} de 2</span>{% include 'marca.html' %}</div>
 <div class="progress mb-4" style="height:7px" role="progressbar" aria-label="Paso {{ paso }} de 2" aria-valuenow="{{ paso }}" aria-valuemin="0" aria-valuemax="2"><div class="progress-bar" style="width:{% if paso == 1 %}50{% else %}100{% endif %}%"></div></div>

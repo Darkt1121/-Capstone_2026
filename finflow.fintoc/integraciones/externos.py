@@ -1,7 +1,6 @@
-"""Servicios externos: Fintoc (banco) y Groq (asistente).
-
-Se usan con urllib, que viene con Python. Las llaves salen de la configuración del servidor.
-"""
+# Servicios externos: Fintoc (banco) y Groq (asistente).
+#
+# Se usan con urllib, que viene con Python. Las llaves salen de la configuración del servidor.
 
 import json
 import re
@@ -18,8 +17,8 @@ _LLAVE_SK_VALIDA = re.compile(r'sk_[A-Za-z0-9_-]{20,}')
 _LLAVE_PK_VALIDA = re.compile(r'pk_[A-Za-z0-9_-]{20,}')
 
 
+# Evita filtrar llaves, tokens o detalles sensibles devueltos por un proveedor externo.
 def _mensaje_seguro(texto, respaldo):
-    """Evita filtrar llaves, tokens o detalles sensibles devueltos por un proveedor externo."""
     if not isinstance(texto, str) or not texto.strip():
         return respaldo
     limpio = _PATRON_SECRETO.sub('[oculto]', texto).strip()
@@ -28,14 +27,15 @@ def _mensaje_seguro(texto, respaldo):
     return limpio[:240]
 
 
+# Un servicio externo respondió con error; el mensaje se le muestra al usuario.
 class ErrorExterno(Exception):
-    """Un servicio externo respondió con error; el mensaje se le muestra al usuario."""
-
+    # Guarda el código HTTP y el mensaje.
     def __init__(self, status, mensaje):
         super().__init__(mensaje)
         self.status = status
 
 
+# Hace una petición HTTP con JSON.
 def _pedir(metodo, url, headers=None, body=None, timeout=30):
     datos = json.dumps(body).encode('utf-8') if body is not None else None
     # Groq rechaza la identificación por defecto de Python ("Python-urllib"); se manda una propia.
@@ -54,12 +54,14 @@ def _pedir(metodo, url, headers=None, body=None, timeout=30):
 
 # ---------- Fintoc ----------
 
+# Indica si las llaves de Fintoc son válidas.
 def fintoc_activo():
     sk = (settings.FINTOC_SECRET_KEY or '').strip()
     pk = (settings.FINTOC_PUBLIC_KEY or '').strip()
     return bool(_LLAVE_SK_VALIDA.fullmatch(sk) and _LLAVE_PK_VALIDA.fullmatch(pk))
 
 
+# Llama a la API de Fintoc.
 def fintoc(metodo, ruta, query=None, body=None):
     url = settings.FINTOC_API + ruta
     if query:
@@ -76,6 +78,7 @@ def fintoc(metodo, ruta, query=None, body=None):
     return j
 
 
+# Trae todos los movimientos, página por página.
 def todos_los_movimientos(cuenta_id, link_token, desde):
     out = []
     for pagina in range(1, 31):
@@ -89,8 +92,8 @@ def todos_los_movimientos(cuenta_id, link_token, desde):
     return out
 
 
+# Movimiento de Fintoc -> fila de FinFlow: fecha, descripción, monto (+ abono / - cargo).
 def a_fila(m, i):
-    """Movimiento de Fintoc -> fila de FinFlow: fecha, descripción, monto (+ abono / - cargo)."""
     return {'date': str(m.get('post_date'))[:10],
             'description': ' '.join(str(m.get('description') or m.get('comment') or 'Movimiento').split()),
             'amount': round(float(m.get('amount') or 0)), 'balance': None, '_line': i}
@@ -122,6 +125,7 @@ SISTEMA_PERSONAL = (
 )
 
 
+# Pregunta a Groq con el resumen del usuario.
 def preguntar_groq(pregunta, resumen, historia):
     modo = resumen.get('modo_activo') if isinstance(resumen, dict) else 'negocio'
     sistema = SISTEMA_PERSONAL if modo == 'personal' else SISTEMA_NEGOCIO

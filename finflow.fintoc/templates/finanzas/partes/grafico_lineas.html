@@ -1,12 +1,16 @@
-{% load finflow l10n %}{% localize off %}{% comment %}Gráfico de líneas. "g" viene de finanzas.servicios.graficos.lineas().{% endcomment %}
+{% load finflow l10n %}{% localize off %}<!-- Gráfico de líneas. "g" viene de finanzas.servicios.graficos.lineas(). -->
 <div class="chart-int"><svg class="viz" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="{{ g.aria }}">
+  <!-- Degradado del relleno -->
   <defs><linearGradient id="vg-{{ id }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:{{ g.color }}" stop-opacity="0.28"/><stop offset="100%" style="stop-color:{{ g.color }}" stop-opacity="0.01"/></linearGradient></defs>
+  <!-- Líneas guía -->
   {% for t in g.grilla %}<line x1="{{ g.pad_l }}" x2="{{ g.x_fin }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="var(--line)" stroke-width="1"/><text x="{{ g.x_texto }}" y="{{ t.y_texto }}" text-anchor="end" font-size="12" fill="var(--faint)">{{ t.texto }}</text>{% endfor %}
+  <!-- Series del gráfico -->
   {% for s in g.series %}
     {% if s.relleno %}<path d="{{ s.relleno }}" fill="url(#vg-{{ id }})"/>{% endif %}
     <path d="{{ s.d }}" fill="none" style="stroke:{{ s.color }}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" {% if s.dash %}stroke-dasharray="5 4"{% endif %}><title>{{ s.name }}</title></path>
     {% if s.fin %}<circle cx="{{ s.fin.x }}" cy="{{ s.fin.y }}" r="3.8" style="fill:{{ s.color }}" stroke="var(--bg)" stroke-width="2"/>{% endif %}
   {% endfor %}
+  <!-- Etiquetas del eje -->
   {% for e in g.etiquetas %}<text x="{{ e.x }}" y="{{ g.y_etiqueta }}" text-anchor="{{ e.ancla }}" font-size="12" fill="var(--muted)">{{ e.texto }}</text>{% endfor %}
 </svg></div>
 {% endlocalize %}

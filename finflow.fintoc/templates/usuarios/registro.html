@@ -2,18 +2,23 @@
 {% block titulo_card %}Crea tu cuenta en FinFlow{% endblock %}
 {% block sub %}{% if modo == 'personal' %}Configura tu espacio personal para ordenar tus gastos, metas y saldo disponible.{% else %}Configura tu espacio para separar ingresos de negocio, impuestos SII y gastos personales.{% endif %}{% endblock %}
 {% block formulario %}
+<!-- Perfil elegido y enlace para cambiarlo -->
 <div class="subtile py-2 px-3 mb-3 d-flex justify-content-between align-items-center small">
   <span>Perfil elegido: <span class="badge {% if modo == 'personal' %}badge-personal{% else %}badge-negocio{% endif %} ms-1">{% if modo == 'personal' %}Personal{% else %}Negocio / Independiente{% endif %}</span></span>
   <a href="{% url 'perfil_de_uso' %}">Cambiar</a>
 </div>
+<!-- Formulario de registro -->
 <form method="post" novalidate>
   {% csrf_token %}
   {% include 'usuarios/campo.html' with campo=form.nombre %}
   {% include 'usuarios/campo.html' with campo=form.email %}
   {% include 'usuarios/campo.html' with campo=form.clave %}
   {% include 'usuarios/errores.html' %}
+  <!-- Botón crear cuenta -->
   <button class="btn btn-primary w-100 py-2" type="submit">Crear cuenta</button>
 </form>
+<!-- Aviso de privacidad -->
 <p class="small text-body-secondary text-center mt-3 mb-0">Antes de guardar tus movimientos te pediremos tu autorización expresa. Revisa la <a href="{% url 'politica' %}">política de privacidad</a>.</p>
+<!-- Enlace para iniciar sesión -->
 <p class="small text-center mt-3 pt-2 border-top mb-0">¿Ya tienes cuenta? <a href="{% url 'entrar' %}">Inicia sesión</a></p>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Piezas que usan todos los lectores: errores, montos y fechas."""
+# Piezas que usan todos los lectores: errores, montos y fechas.
 
 import re
 from datetime import date
@@ -8,17 +8,17 @@ from finanzas.servicios.util import js_round
 A = re.A
 
 
+# El archivo no se pudo leer. El mensaje se le muestra al usuario.
 class ErrorCartola(Exception):
-    """El archivo no se pudo leer. El mensaje se le muestra al usuario."""
-
+    # Guarda el mensaje y un código opcional.
     def __init__(self, mensaje, code=None):
         super().__init__(mensaje)
         self.code = code
 
 
+# El PDF tiene clave: hay que pedirla, o volver a pedirla si la que se dio no lo abre.
 class PideClave(ErrorCartola):
-    """El PDF tiene clave: hay que pedirla, o volver a pedirla si la que se dio no lo abre."""
-
+    # Mensaje según si se dio una clave o no.
     def __init__(self, clave_dada):
         super().__init__('Esa clave no abre el archivo. Inténtalo de nuevo.' if clave_dada else '')
         self.clave_dada = bool(clave_dada)
@@ -27,8 +27,8 @@ class PideClave(ErrorCartola):
 _NUMERO = re.compile(r'[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?', A)
 
 
+# Como Number() de JavaScript para lo que puede venir en una cartola; None si no es un número.
 def _numero(s):
-    """Como Number() de JavaScript para lo que puede venir en una cartola; None si no es un número."""
     if _NUMERO.fullmatch(s):
         return float(s)
     if re.fullmatch(r'0[xX][0-9a-fA-F]+', s):
@@ -36,6 +36,7 @@ def _numero(s):
     return None
 
 
+# Convierte un monto escrito en texto a número.
 def parse_amount(text):
     s = re.sub(r'\s', '', str(text or '').replace('$', ''))
     if not s:
@@ -50,6 +51,7 @@ def parse_amount(text):
     return js_round(n)
 
 
+# Arma una fecha ISO o avisa que no es válida.
 def _fecha(anio, mes, dia, text):
     try:
         return date(int(anio), int(mes), int(dia)).isoformat()
@@ -57,6 +59,7 @@ def _fecha(anio, mes, dia, text):
         raise ErrorCartola(f'Fecha no reconocida: "{text}"')
 
 
+# Convierte una fecha escrita en texto a ISO.
 def parse_date(text):
     s = str(text or '').strip()
     m = re.fullmatch(r'(\d{1,2})[/-](\d{1,2})[/-](\d{4})', s, A)

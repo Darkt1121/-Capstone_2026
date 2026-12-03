@@ -1,9 +1,7 @@
-"""
-Configuración de Django para FinFlow.
-
-Todo lo secreto o que cambia según dónde corre (claves, base de datos) sale de variables de entorno,
-que Docker Compose lee del archivo .env. Nada de eso va escrito en el código.
-"""
+# Configuración de Django para FinFlow.
+#
+# Todo lo secreto o que cambia según dónde corre (claves, base de datos) sale de variables de entorno,
+# que Docker Compose lee del archivo .env. Nada de eso va escrito en el código.
 
 import os
 from pathlib import Path

@@ -1,7 +1,6 @@
-"""Asistente (página con formulario; la conversación queda en la sesión) y conexión con el banco por Fintoc.
-
-Las llaves de Fintoc y de Groq y el link_token del banco nunca salen del servidor.
-"""
+# Asistente (página con formulario; la conversación queda en la sesión) y conexión con el banco por Fintoc.
+#
+# Las llaves de Fintoc y de Groq y el link_token del banco nunca salen del servidor.
 
 import re
 from datetime import date, timedelta
@@ -31,13 +30,14 @@ MAX_MENSAJES = 16
 
 # ---------- asistente ----------
 
+# Resalta negritas y montos en una línea.
 def _linea_rica(s):
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
     return re.sub(r'([+−-]?\$\d+(?:\.\d{3})*(?:,\d+)?(?:\s*(?:mil|M))?|\b\d+(?:[.,]\d+)?\s*%)', r'<span class="num">\1</span>', s)
 
 
+# Respuesta del asistente en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- ".
 def formato(texto):
-    """Respuesta del asistente en HTML seguro: escapa todo, aplica **negritas** y arma listas con las líneas "- "."""
     html, en_lista = '', False
     for ln in (l.strip() for l in re.split(r'\n+', escape(str(texto or '').strip()))):
         if not ln:
@@ -56,11 +56,12 @@ def formato(texto):
     return mark_safe(html + ('</ul>' if en_lista else ''))
 
 
+# Accesos a otras pantallas al pie de cada respuesta (hasta 2).
 def _atajos(pregunta, respuesta, modo):
-    """Accesos a otras pantallas al pie de cada respuesta (hasta 2)."""
     txt = strip(f'{pregunta} {respuesta}')
     out = []
 
+    # Agrega un atajo si no está repetido.
     def agregar(destino, texto, filtro=''):
         if len(out) < 2 and not any(a['destino'] == destino and a['filtro'] == filtro for a in out):
             out.append({'destino': destino, 'texto': texto, 'filtro': filtro})
@@ -81,8 +82,8 @@ def _atajos(pregunta, respuesta, modo):
 PANEL = 'asistente_abierto'   # si el panel del asistente está abierto (se recuerda en la sesión)
 
 
+# Lo que muestra el panel del asistente al costado de cada pantalla.
 def datos_panel(request, sit, pantalla):
-    """Lo que muestra el panel del asistente al costado de cada pantalla."""
     msgs = request.session.get(HISTORIA, [])
     vistas = {strip(m['texto']) for m in msgs if m['rol'] == 'usuario'}
     ideas = fin.sugerencias(sit, pantalla)
@@ -97,21 +98,22 @@ def datos_panel(request, sit, pantalla):
             'nombre': (sit['estado']['holder'] or request.user.nombre or 'hola').split(' ')[0]}
 
 
+# Abre el panel del asistente (queda al costado de la pantalla en la que estás).
 @login_required
 def asistente(request):
-    """Abre el panel del asistente (queda al costado de la pantalla en la que estás)."""
     request.session[PANEL] = True
     return redirect('inicio')
 
 
+# Abre o cierra el panel del asistente.
 @require_POST
 @login_required
 def panel(request):
-    """Abre o cierra el panel del asistente."""
     request.session[PANEL] = not request.session.get(PANEL, False)
     return volver(request)
 
 
+# Recibe una pregunta y guarda la respuesta.
 @require_POST
 @con_datos
 def preguntar(request):
@@ -144,10 +146,10 @@ def preguntar(request):
     return volver(request)
 
 
+# Aplica la acción que propuso el asistente (mínimo, presupuesto, meta o simulación).
 @require_POST
 @login_required
 def aplicar(request, idx):
-    """Aplica la acción que propuso el asistente (mínimo, presupuesto, meta o simulación)."""
     msgs = request.session.get(HISTORIA, [])
     if not 0 <= idx < len(msgs) or not msgs[idx].get('accion') or msgs[idx]['accion'].get('aplicada'):
         return volver(request)
@@ -174,6 +176,7 @@ def aplicar(request, idx):
     return volver(request)
 
 
+# Borra la conversación del asistente.
 @require_POST
 @login_required
 def limpiar(request):
@@ -183,6 +186,7 @@ def limpiar(request):
 
 # ---------- Fintoc ----------
 
+# Avisa si faltan las llaves de Fintoc.
 def _sin_fintoc(request):
     if not externos.fintoc_activo():
         messages.error(request, 'El servidor no tiene llaves de Fintoc configuradas (.env).')
@@ -190,11 +194,11 @@ def _sin_fintoc(request):
     return False
 
 
+# 1) Crea el Link Intent y abre la página que muestra el widget de Fintoc (fintoc.js). Solo llegan al
+# navegador el widget_token y la llave pública.
 @require_POST
 @sin_demo
 def fintoc_conectar(request):
-    """1) Crea el Link Intent y abre la página que muestra el widget de Fintoc (fintoc.js). Solo llegan al
-    navegador el widget_token y la llave pública."""
     if _sin_fintoc(request):
         return redirect('agregar_cuenta')
     try:
@@ -205,10 +209,10 @@ def fintoc_conectar(request):
     return render(request, 'integraciones/fintoc.html', {'widget_token': li['widget_token'], 'llave_publica': settings.FINTOC_PUBLIC_KEY})
 
 
+# 2) El widget terminó: se cambia el exchange_token por el link_token (queda en el servidor) y se traen los movimientos.
 @require_POST
 @sin_demo
 def fintoc_listo(request):
-    """2) El widget terminó: se cambia el exchange_token por el link_token (queda en el servidor) y se traen los movimientos."""
     if _sin_fintoc(request):
         return redirect('agregar_cuenta')
     token = str(request.POST.get('exchange_token') or '')
@@ -225,10 +229,10 @@ def fintoc_listo(request):
     return redirect('agregar_cuenta')
 
 
+# 3) Vuelve a traer los movimientos del banco ya conectado.
 @require_POST
 @sin_demo
 def fintoc_actualizar(request):
-    """3) Vuelve a traer los movimientos del banco ya conectado."""
     if _sin_fintoc(request):
         return redirect('perfil')
     try:
@@ -238,17 +242,17 @@ def fintoc_actualizar(request):
     return redirect('perfil')
 
 
+# Desvincula: borra el link_token guardado en el servidor.
 @require_POST
 @sin_demo
 def fintoc_desvincular(request):
-    """Desvincula: borra el link_token guardado en el servidor."""
     ConexionBancaria.objects.filter(usuario=request.user).delete()
     messages.success(request, 'Desconectamos tu banco.')
     return redirect('perfil')
 
 
+# Trae cuentas y movimientos del último año (solo cuentas en pesos) y los guarda.
 def _sincronizar(usuario):
-    """Trae cuentas y movimientos del último año (solo cuentas en pesos) y los guarda."""
     con = ConexionBancaria.objects.filter(usuario=usuario).first()
     if not con:
         raise ValueError('Aún no has conectado tu banco.')

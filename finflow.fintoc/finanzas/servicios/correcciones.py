@@ -1,15 +1,15 @@
-"""Correcciones que el usuario hace a un movimiento (traducido de saveTx() y de la decisión sobre
-repetidos de la página). Se guardan en Ajustes.correcciones y en las reglas del usuario."""
+# Correcciones que el usuario hace a un movimiento (traducido de saveTx() y de la decisión sobre
+# repetidos de la página). Se guardan en Ajustes.correcciones y en las reglas del usuario.
 
 from django.db import transaction
 
 from .clasificacion import counterparty_key, merchant, person_key
 
 
+# t: el movimiento (de situacion); txs: todos. interno: es traspaso propio; a_todos: aplicar a los demás
+# de esa contraparte; scope: 'negocio' o 'personal'; categoria: texto (vacío = no cambiar).
 @transaction.atomic
 def guardar_movimiento(usuario, txs, t, interno, a_todos, scope, categoria):
-    """t: el movimiento (de situacion); txs: todos. interno: es traspaso propio; a_todos: aplicar a los demás
-    de esa contraparte; scope: 'negocio' o 'personal'; categoria: texto (vacío = no cambiar)."""
     from finanzas.models import Ajustes, Regla
 
     a, _ = Ajustes.objects.get_or_create(usuario=usuario)
@@ -41,8 +41,8 @@ def guardar_movimiento(usuario, txs, t, interno, a_todos, scope, categoria):
         Regla.objects.update_or_create(usuario=usuario, texto=texto, defaults={'categoria': categoria, 'ambito': scope})
 
 
+# 'juntar' (cuenta una vez), 'mantener' (son distintos) o '' (deshacer).
 def decidir_repetido(usuario, tx_id, decision):
-    """'juntar' (cuenta una vez), 'mantener' (son distintos) o '' (deshacer)."""
     from finanzas.models import Ajustes
 
     a, _ = Ajustes.objects.get_or_create(usuario=usuario)

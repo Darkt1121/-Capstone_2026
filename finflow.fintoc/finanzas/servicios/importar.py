@@ -1,5 +1,5 @@
-"""Guardar movimientos nuevos: de una cartola subida o del banco conectado con Fintoc.
-Traducido de importFile() y syncFintoc() de la página."""
+# Guardar movimientos nuevos: de una cartola subida o del banco conectado con Fintoc.
+# Traducido de importFile() y syncFintoc() de la página.
 
 import time
 from datetime import date
@@ -12,15 +12,18 @@ MAX_CUENTAS = 3
 NOMBRE_CORTO = {'BancoEstado CuentaRUT': 'CuentaRUT', 'Otro banco': 'Otra cuenta'}
 
 
+# Error al superar el máximo de cuentas.
 class LimiteCuentas(Exception):
     pass
 
 
+# Movimientos guardados de una cuenta, en orden.
 def filas_de(cuenta):
     return [{'date': m.fecha.isoformat(), 'description': m.descripcion, 'amount': m.monto, 'balance': m.saldo, '_line': m.linea}
             for m in cuenta.movimientos.order_by('orden')]
 
 
+# Reemplaza los movimientos guardados de la cuenta.
 def _guardar_filas(cuenta, filas):
     from finanzas.models import Movimiento
 
@@ -30,9 +33,9 @@ def _guardar_filas(cuenta, filas):
                                    for i, f in enumerate(filas))
 
 
+# Agrega una cartola ya leída a la cuenta de ese banco (o crea la cuenta). Devuelve el mensaje para el usuario.
 @transaction.atomic
 def importar_cartola(usuario, banco, leida):
-    """Agrega una cartola ya leída a la cuenta de ese banco (o crea la cuenta). Devuelve el mensaje para el usuario."""
     from finanzas.models import Cuenta
 
     banco = leida.get('bank') or banco   # el PDF dice de qué banco es
@@ -53,9 +56,9 @@ def importar_cartola(usuario, banco, leida):
     return f"{nombre}: {nuevos} movimientos nuevos{f', {repetidos} repetidos ignorados' if repetidos else ''}{cuadra}."
 
 
+# Agrega los movimientos traídos de Fintoc (una lista de {'id', 'name', 'bank', 'balance', 'rows'}).
 @transaction.atomic
 def importar_fintoc(usuario, cuentas_banco):
-    """Agrega los movimientos traídos de Fintoc (una lista de {'id', 'name', 'bank', 'balance', 'rows'})."""
     from finanzas.models import Cuenta
 
     usables = [a for a in cuentas_banco if a['rows']]

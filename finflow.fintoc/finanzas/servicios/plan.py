@@ -1,5 +1,5 @@
-"""Resumen del mes, saldos, presupuestos, metas de ahorro, recordatorios, reporte, exportar a CSV
-y lo que se puede gastar por día."""
+# Resumen del mes, saldos, presupuestos, metas de ahorro, recordatorios, reporte, exportar a CSV
+# y lo que se puede gastar por día.
 
 import math
 import re
@@ -7,6 +7,7 @@ import re
 from .util import add_days, diff_days, fmt, js_round, month_key, prev_month, short_date, ultimo_dia
 
 
+# Totales de ingresos y gastos de un mes.
 def month_summary(txs, ym):
     s = {'ym': ym, 'ingreso_negocio': 0, 'gasto_operacional': 0, 'ingreso_personal': 0, 'gasto_personal': 0,
          'internal': 0, 'internalCount': 0}
@@ -23,6 +24,7 @@ def month_summary(txs, ym):
     return s
 
 
+# Saldo actual de cada cuenta.
 def balances(accounts):
     out = []
     for a in accounts:
@@ -34,8 +36,8 @@ def balances(accounts):
     return out
 
 
+# Presupuestos: cuánto va gastado en el mes en cada categoría con tope. Aviso al 80 % y al 100 %.
 def budget_status(budgets, txs, ym):
-    """Presupuestos: cuánto va gastado en el mes en cada categoría con tope. Aviso al 80 % y al 100 %."""
     out = []
     for b in budgets or []:
         spent = sum(-t['amount'] for t in txs if not t['internal'] and t['amount'] < 0 and month_key(t['date']) == ym
@@ -45,8 +47,8 @@ def budget_status(budgets, txs, ym):
     return out
 
 
+# Cuánto sobró en promedio al mes (lo que entró menos lo que salió), en los últimos meses completos.
 def monthly_surplus(txs, today, n=3):
-    """Cuánto sobró en promedio al mes (lo que entró menos lo que salió), en los últimos meses completos."""
     ym, vals = month_key(today), []
     for _ in range(n):
         ym = prev_month(ym)
@@ -56,9 +58,9 @@ def monthly_surplus(txs, today, n=3):
     return js_round(sum(vals) / len(vals)) if vals else None
 
 
+# Meta de ahorro: cuánto hay que guardar al mes, si el aporte alcanza y si lo que sobra cada mes
+# y la proyección de saldo lo permiten.
 def goal_status(goal, txs, today, projection):
-    """Meta de ahorro: cuánto hay que guardar al mes, si el aporte alcanza y si lo que sobra cada mes
-    y la proyección de saldo lo permiten."""
     ahorrado, aporte = goal.get('ahorrado') or 0, goal.get('aporte') or 0
     left = max(0, goal['monto'] - ahorrado)
     days = diff_days(today, goal['fecha'])
@@ -95,8 +97,8 @@ def goal_status(goal, txs, today, projection):
     return {**base, 'needed': needed, 'state': state, 'text': ' '.join(parts)}
 
 
+# Recordatorios: los pagos fijos que se cobran en los próximos días ("en 3 días se cobra X").
 def next_charges(rec, from_iso, days=7):
-    """Recordatorios: los pagos fijos que se cobran en los próximos días ("en 3 días se cobra X")."""
     out = []
     for r in rec:
         if r['sign'] > 0:
@@ -109,8 +111,8 @@ def next_charges(rec, from_iso, days=7):
     return sorted(out, key=lambda c: c['inDays'])
 
 
+# Reporte negocio vs. personal: un resumen por mes y los gastos del negocio por categoría.
 def business_report(txs):
-    """Reporte negocio vs. personal: un resumen por mes y los gastos del negocio por categoría."""
     months = sorted({month_key(t['date']) for t in txs}, reverse=True)
     rows = [month_summary(txs, ym) for ym in months]
     total = {k: sum(r[k] for r in rows) for k in ['ingreso_negocio', 'gasto_operacional', 'utilidad', 'ingreso_personal', 'gasto_personal']}
@@ -123,7 +125,9 @@ def business_report(txs):
     return {'rows': rows, 'total': total, 'businessByTag': gastos}
 
 
+# Exporta los movimientos a CSV.
 def to_csv(txs):
+    # Escapa un valor para CSV.
     def esc(v):
         v = str(v)
         return '"' + v.replace('"', '""') + '"' if re.search(r'[",\n]', v) else v
@@ -135,8 +139,8 @@ def to_csv(txs):
     return '\n'.join(filas)
 
 
+# Cuánto se puede gastar por día en las próximas 4 semanas sin bajar del mínimo.
 def daily_plan(d):
-    """Cuánto se puede gastar por día en las próximas 4 semanas sin bajar del mínimo."""
     up = d['proj']['upcoming']
     income = sum(u['amount'] for u in up if u['amount'] > 0)
     fixed = sum(-u['amount'] for u in up if u['amount'] < 0)
@@ -144,8 +148,8 @@ def daily_plan(d):
     return {'income': income, 'fixed': fixed, 'free': free, 'perDay': max(0, math.floor(free / 28 / 100) * 100)}
 
 
+# Gastos del mes por categoría. Deja las 6 más grandes y junta el resto en "otros".
 def spend_by_tag(txs, ym):
-    """Gastos del mes por categoría. Deja las 6 más grandes y junta el resto en "otros"."""
     by = {}
     for t in txs:
         if t['internal'] or t['amount'] >= 0 or month_key(t['date']) != ym:

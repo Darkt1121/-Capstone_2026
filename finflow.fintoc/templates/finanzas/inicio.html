@@ -2,6 +2,7 @@
 {% load finflow %}
 {% block titulo %}Panel · FinFlow{% endblock %}
 {% block contenido %}
+<!-- Encabezado con saludo y período -->
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 border-bottom pb-3 mb-4">
   <div>
     <h1 class="h2 fw-bold mb-1">Hola, {{ nombre }}</h1>
@@ -9,10 +10,12 @@
   </div>
   <div class="d-flex align-items-center gap-2">
     <span class="badge badge-internal d-none d-sm-inline-block fw-medium">Al {{ d.today|fecha_corta }}</span>
+    <!-- Selector de período de los gráficos -->
     <div class="btn-group btn-group-sm" role="group" aria-label="Período de los gráficos">{% for v, texto in periodos %}<a class="btn {% if periodo == v %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% con_parametros periodo=v %}">{{ texto }}</a>{% endfor %}</div>
   </div>
 </div>
 
+<!-- Pestañas de lentes del panel -->
 {% if lente != 'puro' %}
 <div class="lens-bar mb-4" role="tablist" aria-label="Lente del panel financiero">
   <a role="tab" aria-selected="{% if lente == 'negocio' %}true{% else %}false{% endif %}" class="lens-btn lens-negocio {% if lente == 'negocio' %}active{% endif %}" href="{% con_parametros lente='negocio' %}"><span class="icon lens-icon" aria-hidden="true">{% icono 'briefcase' %}</span><span class="lens-label">Mi Negocio</span><span class="lens-meta num">Libre {{ sii.utilidadLiquida|sin_mas }}</span></a>
@@ -21,13 +24,17 @@
 </div>
 {% endif %}
 
+<!-- Tarjetas del panel -->
 <div class="row g-3">
+<!-- Lente negocio -->
 {% if lente == 'negocio' %}
+  <!-- Resultado operativo del negocio -->
   <div class="col-lg-6"><div class="card card-spotlight card-lift h-100"><div class="card-body d-flex flex-column justify-content-between">
     <div>
       <div class="d-flex justify-content-between align-items-center mb-2"><span class="step-num">Resultado operativo · {{ sii.mesNombre|cap }}</span><span class="badge badge-negocio">Solo negocio</span></div>
       <div class="small text-body-secondary">Utilidad antes de impuestos</div>
       <div class="display-6 fw-bold num my-1 {% if sii.utilidadBruta >= 0 %}text-primary-emphasis{% else %}text-danger{% endif %}">{{ sii.utilidadBruta|sin_mas }}</div>
+      <!-- Detalle de cobros y costos -->
       <div class="waterfall-list mt-3">
         <div class="waterfall-row"><span class="text-body-secondary">Cobros a clientes</span><span class="num text-success-emphasis">+{{ sii.ingresoBanco|pesos }}</span></div>
         <div class="waterfall-row"><span class="text-body-secondary">Costos e insumos de trabajo</span><span class="num">−{{ sii.gastoOperacional|pesos }}</span></div>
@@ -35,25 +42,31 @@
         <div class="waterfall-row"><span class="fw-semibold text-body">En {{ nombre_periodo }} (neto negocio)</span><span class="num fw-bold fs-6 {% if neto_negocio >= 0 %}text-primary-emphasis{% else %}text-danger{% endif %}">{{ neto_negocio|con_signo }}</span></div>
       </div>
     </div>
+    <!-- Enlaces a movimientos y reporte -->
     <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
       <a class="btn btn-sm btn-outline-primary" href="{% url 'movimientos' %}?f=negocio">Ver movimientos de negocio →</a>
       <a class="btn btn-sm btn-outline-secondary" href="{% url 'reporte' %}">Reporte contable</a>
     </div>
   </div></div></div>
+  <!-- Bolsillo SII -->
   <div class="col-lg-6">{% include 'finanzas/partes/sii.html' %}</div>
+  <!-- Simulador de proyección -->
   <div class="col-12"><div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><div class="d-flex align-items-center gap-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'chart' %}</span><span>Proyección de liquidez · próximas 4 semanas</span></div><a class="btn btn-outline-secondary btn-sm" href="{% url 'proyeccion' %}">Ajustar reserva mínima →</a></div>
     {% include 'finanzas/partes/simulador.html' with s=simulador %}
   </div></div>
+  <!-- Gráfico de ingresos y costos -->
   <div class="col-lg-7"><div class="card h-100">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><span>Pulso de ingresos vs. costos del negocio</span>
       <div class="legend d-flex gap-3 small text-body-secondary"><span class="d-inline-flex align-items-center gap-1"><i style="background:var(--s1)"></i>Cobros</span><span class="d-inline-flex align-items-center gap-1"><i style="background:var(--warn)"></i>Costos</span></div></div>
     <div class="card-body d-flex flex-column justify-content-center">{% include 'finanzas/partes/grafico_lineas.html' with g=pulso id='pulso' %}</div>
   </div></div>
+  <!-- Costos de trabajo por categoría -->
   <div class="col-lg-5"><div class="card h-100">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Costos de trabajo · {{ nombre_periodo }}</span><span class="badge badge-internal num">{{ boletas_negocio }} {% if boletas_negocio == 1 %}respaldo{% else %}respaldos{% endif %}</span></div>
     <div class="card-body">{% include 'finanzas/partes/gastos.html' with vacio='No hay gastos operacionales registrados en este período.' %}</div>
   </div></div>
+  <!-- Últimos movimientos del negocio -->
   <div class="col-12"><div class="card">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Últimos cobros e insumos de tu negocio</span><a class="btn btn-outline-secondary btn-sm" href="{% url 'movimientos' %}?f=negocio">Abrir todos →</a></div>
     {% if ultimos_negocio %}<ul class="list-group list-group-flush">{% for t in ultimos_negocio %}<li class="list-group-item list-group-item-action tx-row d-flex justify-content-between align-items-center gap-3">
@@ -66,40 +79,51 @@
     {% else %}<div class="card-body small text-body-secondary text-center py-4">Aún no hay movimientos clasificados como Negocio.</div>{% endif %}
   </div></div>
 
+<!-- Lente resumen -->
 {% elif lente == 'resumen' %}
+  <!-- Salud financiera -->
   <div class="col-lg-5">{% include 'finanzas/partes/salud.html' with h=salud %}</div>
+  <!-- Saldo consolidado -->
   <div class="col-lg-7">{% include 'finanzas/partes/saldo.html' %}</div>
+  <!-- Simulador de proyección -->
   <div class="col-12"><div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><div class="d-flex align-items-center gap-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'chart' %}</span><span>Proyección de caja · próximas 4 semanas</span></div><a class="btn btn-outline-secondary btn-sm" href="{% url 'proyeccion' %}">Ajustar mínimo y ver pagos fijos →</a></div>
     {% include 'finanzas/partes/simulador.html' with s=simulador %}
   </div></div>
+  <!-- Negocio y personal lado a lado -->
   <div class="col-12"><div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><span>Tus dos mundos separados · {{ sii.mesNombre|cap }}</span><a class="btn btn-outline-secondary btn-sm" href="{% url 'reporte' %}">Abrir reporte mensual →</a></div>
     <div class="card-body">
       <div class="row g-3 mb-3">
+        <!-- Tarjeta del negocio -->
         <div class="col-12 col-md-6"><a class="subtile subtile-negocio bridge-card w-100 text-start h-100 d-block text-reset text-decoration-none" href="{% con_parametros lente='negocio' %}">
           <div class="d-flex justify-content-between align-items-center w-100"><span class="badge badge-negocio">Mi Negocio</span><span class="small fw-semibold text-primary-emphasis">Abrir lente negocio →</span></div>
           <div class="fs-4 fw-bold num mt-2">{{ sii.utilidadLiquida|sin_mas }} <span class="fs-6 fw-normal text-body-secondary">libres post-SII</span></div>
           <div class="small text-body-secondary num mt-1">Clientes +{{ sii.ingresoBanco|pesos }} · Costos −{{ sii.gastoOperacional|pesos }} · SII {{ sii.montoSII|pesos }}</div>
         </a></div>
+        <!-- Tarjeta personal -->
         <div class="col-12 col-md-6"><a class="subtile subtile-personal bridge-card w-100 text-start h-100 d-block text-reset text-decoration-none" href="{% con_parametros lente='personal' %}">
           <div class="d-flex justify-content-between align-items-center w-100"><span class="badge badge-personal">Bolsillo Personal</span><span class="small fw-semibold text-info-emphasis">Abrir lente personal →</span></div>
           <div class="fs-4 fw-bold num mt-2">{{ plan.perDay|pesos }} <span class="fs-6 fw-normal text-body-secondary">/ día disponibles</span></div>
           <div class="small text-body-secondary num mt-1">Gastos personales en {{ d.ym|mes }}: −{{ d.month.gasto_personal|pesos }}</div>
         </a></div>
       </div>
+      <!-- Barra de reparto del dinero -->
       <div class="progress-stacked" style="height:10px" aria-hidden="true">{% for ancho, clase in barras %}<div class="progress" style="width:{{ ancho }}%;height:10px"><div class="progress-bar {{ clase }}"></div></div>{% endfor %}</div>
       {% if d.month.internalCount %}<p class="small text-body-secondary mt-3 mb-0"><span class="badge badge-internal me-1">Entre tus cuentas</span> <strong class="num text-body">{{ d.month.internal|pesos }}</strong> en {{ d.month.internalCount }} {% if d.month.internalCount == 1 %}traspaso propio{% else %}traspasos propios{% endif %} excluidos automáticamente para no inflar ingresos ni gastos.</p>{% endif %}
     </div>
   </div></div>
 
-{% else %}{# modo personal (lente "puro") o bolsillo personal dentro del modo negocio #}
+{% else %}<!-- modo personal (lente "puro") o bolsillo personal dentro del modo negocio -->
+  <!-- Salud financiera o aviso -->
   {% if lente == 'puro' %}<div class="col-lg-6">{% include 'finanzas/partes/salud.html' with h=salud %}</div>{% endif %}
+  <!-- Margen diario para gastar -->
   <div class="{% if lente == 'puro' %}col-lg-6{% else %}col-lg-5{% endif %}"><div class="card card-lift h-100"><div class="card-body d-flex flex-column justify-content-between">
     <div>
       <div class="d-flex justify-content-between align-items-center mb-2"><span class="step-num">{% if lente == 'puro' %}Margen diario · próximas 4 semanas{% else %}Margen diario · 4 semanas{% endif %}</span><span class="badge badge-personal">{% if lente == 'puro' %}Finanzas personales{% else %}Solo personal{% endif %}</span></div>
       {% if plan.free > 0 %}<div class="small text-body-secondary">Puedes gastar con tranquilidad</div><div class="display-6 fw-bold my-1"><span class="num text-info-emphasis">{{ plan.perDay|pesos }}</span> <span class="fs-6 fw-medium text-body-secondary">/ día</span></div>
       {% else %}<div class="fs-4 fw-bold text-danger-emphasis my-2">Hoy no queda margen libre sobre tu mínimo</div>{% endif %}
+      <!-- Cálculo del margen diario -->
       <div class="waterfall-list mt-2">
         <div class="waterfall-row"><span class="text-body-secondary">Saldo disponible hoy</span><span class="num">{{ d.total|pesos }}</span></div>
         {% if lente == 'personal' %}<div class="waterfall-row"><span class="text-body-secondary">Ingresos fijos proyectados</span><span class="num text-success-emphasis">+{{ plan.income|pesos }}</span></div>{% endif %}
@@ -108,8 +132,10 @@
         {% if lente == 'personal' %}<div class="waterfall-row"><span class="fw-semibold text-body">{% if plan.free > 0 %}Disponible para 28 días{% else %}Faltante proyectado{% endif %}</span><span class="num fw-bold fs-6 {% if plan.free > 0 %}text-info-emphasis{% else %}text-danger{% endif %}">{{ plan.free|pesos }}</span></div>{% endif %}
       </div>
     </div>
+    <!-- Comparación con el mes anterior -->
     <div class="subtile subtile-personal mt-3 py-2 px-3 small text-body-secondary">Tu gasto {% if lente == 'personal' %}personal {% else %}diario {% endif %}histórico promedia <strong class="num text-body">{{ p.dailyPersonal|pesos }}</strong> al día.</div>
   </div></div></div>
+  <!-- Simulador y saldo del lente personal -->
   {% if lente == 'puro' %}
   <div class="col-12"><div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><div class="d-flex align-items-center gap-2"><span class="icon text-info-emphasis" aria-hidden="true">{% icono 'chart' %}</span><span>Proyección de tu saldo · próximas 4 semanas</span></div><a class="btn btn-outline-secondary btn-sm" href="{% url 'proyeccion' %}">Ajustar saldo mínimo →</a></div>
@@ -117,6 +143,7 @@
   </div></div>
   <div class="col-lg-7">{% include 'finanzas/partes/saldo.html' %}</div>
   {% endif %}
+  <!-- Ritmo de gasto del mes -->
   <div class="{% if lente == 'puro' %}col-lg-5{% else %}col-lg-7{% endif %}"><div class="card h-100">
     <div class="card-header">{% if lente == 'puro' %}Ritmo del mes · {{ ritmo.ym|mes|cap }}{% else %}Ritmo de gasto personal · {{ ritmo.ym|mes|cap }} vs. {{ ritmo.ym_antes|mes }}{% endif %}</div>
     <div class="card-body">
@@ -126,14 +153,18 @@
       </div>
       <p class="small text-body-secondary mb-2">{% if ritmo.antes %}En gastos personales vas <strong class="num text-body">{{ ritmo.dif|absoluto|pesos }}</strong> {% if ritmo.dif > 0 %}por encima{% else %}por debajo{% endif %} de {{ ritmo.ym_antes|mes }} a la misma fecha.{% else %}Sin gastos personales en {{ ritmo.ym_antes|mes }} para comparar.{% endif %}</p>
       {% else %}<p class="small text-body-secondary mb-2">{% if ritmo.antes %}Llevas <strong class="num text-body">{{ ritmo.gasto_hoy|pesos }}</strong> ({{ ritmo.dif|absoluto|pesos }} {% if ritmo.dif > 0 %}más{% else %}menos{% endif %} que en {{ ritmo.ym_antes|mes }} al día {{ ritmo.dia }}).{% else %}Gasto acumulado al día {{ ritmo.dia }}: <strong class="num text-body">{{ ritmo.gasto_hoy|pesos }}</strong>.{% endif %}</p>{% endif %}
+      <!-- Gráfico del ritmo -->
       {% include 'finanzas/partes/grafico_lineas.html' with g=ritmo.grafico id='ritmo' %}
     </div>
   </div></div>
+  <!-- Presupuestos del mes -->
   {% if presupuestos %}<div class="{% if cobros or lente == 'personal' and metas %}col-lg-6{% else %}col-12{% endif %}"><div class="card card-lift h-100">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Presupuestos de {{ d.today|slice:':7'|mes }}</span><a class="btn btn-outline-secondary btn-sm" href="{% url 'plan' %}">Gestionar</a></div>
     {% include 'finanzas/partes/presupuestos.html' with lista=presupuestos %}
   </div></div>{% endif %}
+  <!-- Próximos cobros -->
   {% if cobros %}<div class="{% if presupuestos or lente == 'personal' and metas %}col-lg-6{% else %}col-12{% endif %}">{% include 'finanzas/partes/cobros.html' %}</div>{% endif %}
+  <!-- Metas de ahorro -->
   {% if lente == 'personal' and metas %}<div class="{% if presupuestos and cobros %}col-12{% else %}col-lg-6{% endif %}"><div class="card card-lift h-100">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Metas de ahorro</span><a class="btn btn-outline-secondary btn-sm" href="{% url 'plan' %}">Gestionar</a></div>
     <ul class="list-group list-group-flush">{% for mt in metas %}<li class="list-group-item">
@@ -141,6 +172,7 @@
       <div class="progress" style="height:8px"><div class="progress-bar bar-personal" style="width:{{ mt.avance }}%"></div></div>
     </li>{% endfor %}</ul>
   </div></div>{% endif %}
+  <!-- En qué se va la plata -->
   <div class="col-12"><div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><span>En qué se va tu plata{% if lente == 'personal' %} personal{% endif %} · {{ nombre_periodo }}</span>
       {% if lente == 'personal' %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'movimientos' %}?f=personal">Ver movimientos personales →</a>{% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'reporte' %}">Abrir resumen mensual →</a>{% endif %}</div>

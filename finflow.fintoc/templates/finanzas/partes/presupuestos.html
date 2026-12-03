@@ -1,10 +1,13 @@
-{% load finflow %}{% comment %}Lista de presupuestos con su barra. Con "quitar", cada uno trae su botón para borrarlo.{% endcomment %}
+{% load finflow %}<!-- Lista de presupuestos con su barra. Con "quitar", cada uno trae su botón para borrarlo. -->
 <ul class="list-group list-group-flush">{% for b in lista %}<li class="list-group-item">
+  <!-- Categoría y estado -->
   <div class="d-flex justify-content-between align-items-center gap-2 small mb-2">
     <span class="d-inline-flex align-items-center gap-2"><strong>{{ b.categoria|cap }}</strong>
       {% if b.level == 'pasado' %}<span class="badge text-bg-danger">Pasado +{{ b.exceso|pesos }}</span>{% elif b.level == 'cerca' %}<span class="badge badge-review">{{ b.pct }} %</span>{% else %}<span class="small text-body-secondary num">{{ b.pct }} %</span>{% endif %}</span>
+    <!-- Gastado, tope y botón quitar -->
     <span class="d-inline-flex align-items-center gap-2"><span class="num text-body-secondary"><strong class="text-body">{{ b.spent|pesos }}</strong> / {{ b.monto|pesos }}</span>
       {% if quitar %}<form method="post" action="{% url 'quitar_presupuesto' ids|get:b.categoria %}">{% csrf_token %}<button class="btn btn-ghost-danger" title="Quitar presupuesto" aria-label="Quitar presupuesto de {{ b.categoria }}">×</button></form>{% endif %}</span>
   </div>
+  <!-- Barra de avance -->
   <div class="progress" style="height:8px" role="progressbar" aria-label="{{ b.categoria }}: {{ b.pct }} %" aria-valuenow="{{ b.pct|menor_100 }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {% if b.level == 'cerca' %}bg-warning{% elif b.level == 'pasado' %}bg-danger{% endif %}" style="width:{{ b.pct|menor_100 }}%"></div></div>
 </li>{% empty %}<li class="list-group-item small text-body-secondary py-4 text-center">Aún no tienes presupuestos configurados para este mes.</li>{% endfor %}</ul>

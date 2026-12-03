@@ -1,6 +1,6 @@
-"""Pantallas de FinFlow: portada, configuración inicial, panel (inicio), movimientos, proyección, plan,
-reporte, calendario, perfil y notificaciones. Cada pantalla es una vista con su plantilla; los cambios
-se hacen con formularios (POST + redirect) y los filtros van en la dirección (GET)."""
+# Pantallas de FinFlow: portada, configuración inicial, panel (inicio), movimientos, proyección, plan,
+# reporte, calendario, perfil y notificaciones. Cada pantalla es una vista con su plantilla; los cambios
+# se hacen con formularios (POST + redirect) y los filtros van en la dirección (GET).
 
 import re
 from datetime import date
@@ -43,34 +43,37 @@ PERIODOS = {30: 'últimos 30 días', 90: 'últimos 90 días', 180: 'últimos 6 m
 DIAS_SEM = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 
+# Vuelve a la página anterior (solo si es de este mismo sitio).
 def volver(request, defecto='inicio'):
-    """Vuelve a la página anterior (solo si es de este mismo sitio)."""
     destino = request.POST.get('next') or request.META.get('HTTP_REFERER')
     if destino and url_has_allowed_host_and_scheme(destino, {request.get_host()}, request.is_secure()):
         return redirect(destino)
     return redirect(defecto)
 
 
+# Los avisos de ahora quedan en el historial de notificaciones (el usuario de ejemplo no guarda nada).
 def guardar_avisos(request, sit):
-    """Los avisos de ahora quedan en el historial de notificaciones (el usuario de ejemplo no guarda nada)."""
     if sit.get('avisos') and not es_demo(request.user):
         avisos.guardar_nuevos(request.user, sit['avisos'])
 
 
+# Salud financiera con las medidas del anillo del puntaje.
 def con_anillo(h):
-    """Salud financiera con las medidas del anillo del puntaje."""
     c = 2 * 3.141592653589793 * 26
     return {**h, 'anillo': {'c': f'{c:.2f}', 'off': f"{c * (1 - h['score'] / 100):.2f}"}}
 
 
+# Presupuestos con lo que se pasaron.
 def con_exceso(presupuestos):
     return [{**b, 'exceso': b['spent'] - b['monto']} for b in presupuestos]
 
 
+# Primer nombre del titular o usuario.
 def nombre_de(sit, usuario):
     return (sit['estado']['holder'] or usuario.nombre or '').split(' ')[0] or 'hola'
 
 
+# Todas las categorías disponibles.
 def categorias(sit):
     e = sit['estado']
     tags = [t['tag'] for t in sit['d']['txs'] if t.get('tag')] if sit['d'] else []
@@ -79,6 +82,7 @@ def categorias(sit):
 
 # ---------- antes de entrar ----------
 
+# Portada pública con el modo elegido.
 def portada(request):
     if request.user.is_authenticated:
         return redirect('inicio' if es_demo(request.user) else pantalla_inicial(request.user))
@@ -89,8 +93,8 @@ def portada(request):
                                                      'grafico': graficos.proyeccion(d, 640, 220)})
 
 
+# Elección Negocio o Personal antes de crear la cuenta (o para cambiarla en la configuración inicial).
 def perfil_de_uso(request):
-    """Elección Negocio o Personal antes de crear la cuenta (o para cambiarla en la configuración inicial)."""
     if request.method == 'POST':
         modo = request.POST.get('modo')
         if modo in MODOS:
@@ -102,14 +106,15 @@ def perfil_de_uso(request):
     return render(request, 'finanzas/perfil_de_uso.html', {'modo': modo_elegido(request)})
 
 
+# Política de privacidad.
 def politica(request):
     return render(request, 'finanzas/politica.html', {'version': '/'.join(reversed(POLITICA.split('-'))),
                                                       'contacto': settings.CONTACT_EMAIL})
 
 
+# "Probar con datos de ejemplo": entra como el usuario de ejemplo (solo para mirar).
 @require_POST
 def ejemplo(request):
-    """"Probar con datos de ejemplo": entra como el usuario de ejemplo (solo para mirar)."""
     request.session['modo'] = request.POST.get('modo') if request.POST.get('modo') in MODOS else 'negocio'
     modo = request.session['modo']
     login(request, demo.usuario(), backend='django.contrib.auth.backends.ModelBackend')
@@ -117,6 +122,7 @@ def ejemplo(request):
     return redirect('inicio')
 
 
+# Cambia entre modo negocio y personal.
 @require_POST
 @login_required
 def cambiar_modo(request):
@@ -131,9 +137,9 @@ def cambiar_modo(request):
 
 # ---------- configuración inicial ----------
 
+# Paso 1: enfoque del panel, titular de las cartolas y consentimiento.
 @login_required
 def bienvenida(request):
-    """Paso 1: enfoque del panel, titular de las cartolas y consentimiento."""
     if es_demo(request.user):
         return redirect('inicio')
     a, _ = Ajustes.objects.get_or_create(usuario=request.user, defaults={'titular': request.user.nombre})
@@ -150,9 +156,9 @@ def bienvenida(request):
     return render(request, 'finanzas/bienvenida.html', {'form': form})
 
 
+# Paso 2: conectar el banco con Fintoc o subir una cartola (CSV, Excel o PDF, también con clave).
 @login_required
 def agregar_cuenta(request):
-    """Paso 2: conectar el banco con Fintoc o subir una cartola (CSV, Excel o PDF, también con clave)."""
     if es_demo(request.user):
         messages.info(request, AVISO_DEMO)
         return redirect('inicio')
@@ -185,6 +191,7 @@ def agregar_cuenta(request):
 
 # ---------- panel ----------
 
+# Pantalla de inicio del panel.
 @con_datos
 def inicio(request):
     sim = simulacion(request)
@@ -242,8 +249,8 @@ def inicio(request):
     return render(request, 'finanzas/inicio.html', ctx)
 
 
+# El escenario del gráfico de proyección: real o simulado con ?ing=&gas=&dia=.
 def simulador(request, d, sim, minimo, compacto):
-    """El escenario del gráfico de proyección: real o simulado con ?ing=&gas=&dia=."""
     sim = sim or {'extraIncome': 0, 'extraExpense': 0, 'dailyDelta': 0}
     hay = any(sim.values())
     objetivo = simulate_data(d, sim, minimo) if hay else d
@@ -259,6 +266,7 @@ def simulador(request, d, sim, minimo, compacto):
     }
 
 
+# Próximos cobros con texto de cuándo.
 def proximos_cobros(request, d):
     hoy = date.today().isoformat()
     desde = d['today'] if es_demo(request.user) or d['today'] > hoy else hoy
@@ -266,16 +274,17 @@ def proximos_cobros(request, d):
     return [{**c, 'cuando': cuando(c['inDays'])} for c in next_charges(d['proj']['recurring'], desde, 7)]
 
 
+# Bolsillo SII: "Pago directo F29" o "Empresa retuvo" (se recuerda en la sesión, como antes en la página).
 @require_POST
 @login_required
 def sii_retencion(request):
-    """Bolsillo SII: "Pago directo F29" o "Empresa retuvo" (se recuerda en la sesión, como antes en la página)."""
     request.session['sii_retenido'] = request.POST.get('retenido') == '1'
     return volver(request)
 
 
 # ---------- movimientos ----------
 
+# Movimientos que pasan el filtro y la búsqueda.
 def _visibles(d, filtro, q, cuenta):
     q = q.strip().upper()
     digitos = re.sub(r'\D', '', q)
@@ -298,6 +307,7 @@ def _visibles(d, filtro, q, cuenta):
     return list(reversed(out))
 
 
+# Letra o símbolo del avatar del movimiento.
 def _inicial(t):
     if t['internal'] or t.get('dup'):
         return '⇄'
@@ -305,6 +315,7 @@ def _inicial(t):
     return ch if re.match(r'[A-ZÁÉÍÓÚÑ0-9]', ch) else '•'
 
 
+# Lista de movimientos agrupados por día.
 @con_datos
 def movimientos(request):
     sit = sit_de(request)
@@ -352,6 +363,7 @@ def movimientos(request):
     })
 
 
+# Busca un movimiento del usuario o da 404.
 def _buscar_tx(sit, tx_id):
     t = next((x for x in sit['d']['txs'] if x['id'] == tx_id), None)
     if not t:
@@ -359,9 +371,9 @@ def _buscar_tx(sit, tx_id):
     return t
 
 
+# Detalle de un movimiento: glosa original, ámbito, categoría, traspaso propio, repetidos y boleta.
 @con_datos
 def movimiento(request, tx_id):
-    """Detalle de un movimiento: glosa original, ámbito, categoría, traspaso propio, repetidos y boleta."""
     sit = sit_de(request)
     t = _buscar_tx(sit, tx_id)
     siguiente = request.POST.get('next') or request.GET.get('next') or ''
@@ -385,6 +397,7 @@ def movimiento(request, tx_id):
         'next': siguiente})
 
 
+# Decide si un movimiento está repetido.
 @require_POST
 @sin_demo
 def repetido(request, tx_id):
@@ -394,8 +407,8 @@ def repetido(request, tx_id):
 
 # ---------- boletas ----------
 
+# El tipo se decide por los primeros bytes del archivo, no por su nombre.
 def _tipo_de_archivo(b):
-    """El tipo se decide por los primeros bytes del archivo, no por su nombre."""
     if b[:5] == b'%PDF-':
         return 'application/pdf'
     if b[:3] == b'\xff\xd8\xff':
@@ -405,6 +418,7 @@ def _tipo_de_archivo(b):
     return None
 
 
+# Adjunta una boleta a un movimiento.
 @require_POST
 @sin_demo
 def subir_boleta(request, tx_id):
@@ -425,6 +439,7 @@ def subir_boleta(request, tx_id):
     return redirect('movimiento', tx_id=tx_id)
 
 
+# Muestra una boleta guardada.
 @login_required
 def ver_boleta(request, boleta_id):
     b = get_object_or_404(Boleta, usuario=request.user, id=boleta_id)
@@ -435,6 +450,7 @@ def ver_boleta(request, boleta_id):
     return r
 
 
+# Borra una boleta.
 @require_POST
 @sin_demo
 def quitar_boleta(request, boleta_id):
@@ -445,6 +461,7 @@ def quitar_boleta(request, boleta_id):
 
 # ---------- proyección ----------
 
+# Pantalla de proyección del saldo.
 @con_datos
 def proyeccion(request):
     sim = simulacion(request)
@@ -456,6 +473,7 @@ def proyeccion(request):
         'form': MinimoForm(initial={'minimo': sit['estado']['minimum']})})
 
 
+# Guarda el saldo mínimo.
 @require_POST
 @sin_demo
 def guardar_minimo(request):
@@ -474,6 +492,7 @@ ETIQUETA_META = {'ok': ('badge-negocio', 'En ritmo'), 'justo': ('badge-review', 
 BARRA_META = {'ok': 'bg-success', 'justo': 'bg-warning', 'mal': 'bg-danger'}
 
 
+# Pantalla del plan: presupuestos, metas y reglas.
 @con_datos
 def plan(request, form_presupuesto=None, form_meta=None, form_regla=None):
     sit = sit_de(request)
@@ -491,6 +510,7 @@ def plan(request, form_presupuesto=None, form_meta=None, form_regla=None):
         'ids_presupuesto': {p.categoria: p.id for p in Presupuesto.objects.filter(usuario=request.user)}})
 
 
+# Guarda un presupuesto.
 @require_POST
 @sin_demo
 def guardar_presupuesto(request):
@@ -501,6 +521,7 @@ def guardar_presupuesto(request):
     return redirect('plan')
 
 
+# Borra un presupuesto.
 @require_POST
 @sin_demo
 def quitar_presupuesto(request, presupuesto_id):
@@ -508,6 +529,7 @@ def quitar_presupuesto(request, presupuesto_id):
     return redirect('plan')
 
 
+# Guarda una meta de ahorro.
 @require_POST
 @sin_demo
 def guardar_meta(request):
@@ -523,6 +545,7 @@ def guardar_meta(request):
     return redirect('plan')
 
 
+# Borra una meta de ahorro.
 @require_POST
 @sin_demo
 def quitar_meta(request, meta_id):
@@ -530,6 +553,7 @@ def quitar_meta(request, meta_id):
     return redirect('plan')
 
 
+# Suma el aporte a una meta.
 @require_POST
 @sin_demo
 def aportar_meta(request, meta_id):
@@ -541,6 +565,7 @@ def aportar_meta(request, meta_id):
     return redirect('plan')
 
 
+# Guarda una regla de clasificación.
 @require_POST
 @sin_demo
 def guardar_regla(request):
@@ -552,6 +577,7 @@ def guardar_regla(request):
     return redirect('plan')
 
 
+# Borra una regla.
 @require_POST
 @sin_demo
 def quitar_regla(request, regla_id):
@@ -561,6 +587,7 @@ def quitar_regla(request, regla_id):
 
 # ---------- reporte y calendario ----------
 
+# Reporte del negocio por categoría.
 @con_datos
 def reporte(request):
     sit = sit_de(request)
@@ -571,6 +598,7 @@ def reporte(request):
         'hoy': date.today().isoformat()})
 
 
+# Calendario de movimientos del mes.
 @con_datos
 def calendario(request):
     sit = sit_de(request)
@@ -589,6 +617,7 @@ def calendario(request):
 
 # ---------- perfil ----------
 
+# Perfil con ajustes y cuentas.
 @con_datos
 def perfil(request):
     sit = sit_de(request)
@@ -601,6 +630,7 @@ def perfil(request):
         'fecha_consentimiento': timezone.localtime(a.consentimiento_fecha).strftime('%d/%m/%Y') if a and a.consentimiento_fecha else None})
 
 
+# Quita una cuenta y sus boletas.
 @require_POST
 @sin_demo
 def quitar_cuenta(request, clave):
@@ -612,6 +642,7 @@ def quitar_cuenta(request, clave):
 
 # ---------- notificaciones ----------
 
+# Lista de notificaciones.
 @con_datos
 def notificaciones(request):
     if es_demo(request.user):
@@ -629,6 +660,7 @@ def notificaciones(request):
     return render(request, 'finanzas/notificaciones.html', {'lista': lista})
 
 
+# Borra una notificación.
 @require_POST
 @sin_demo
 def borrar_notificacion(request, notificacion_id):
@@ -636,6 +668,7 @@ def borrar_notificacion(request, notificacion_id):
     return redirect('notificaciones')
 
 
+# Borra todas las notificaciones.
 @require_POST
 @sin_demo
 def borrar_notificaciones(request):

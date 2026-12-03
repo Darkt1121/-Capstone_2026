@@ -1,8 +1,7 @@
-"""Asistente de FinFlow: el resumen que recibe la IA, las acciones que se pueden aplicar con un botón
-(mínimo, presupuesto, meta, simulación) y las respuestas locales cuando no hay IA.
-
-Todas las funciones reciben "sit", lo que entrega finanzas.servicios.situacion.situacion().
-"""
+# Asistente de FinFlow: el resumen que recibe la IA, las acciones que se pueden aplicar con un botón
+# (mínimo, presupuesto, meta, simulación) y las respuestas locales cuando no hay IA.
+#
+# Todas las funciones reciben "sit", lo que entrega finanzas.servicios.situacion.situacion().
 
 import math
 import re
@@ -15,12 +14,13 @@ from finanzas.servicios.util import add_days, cap, fmt, js_round, month_key, mon
 A, I = re.A, re.I
 
 
+# Lo que recibe la IA: solo totales ya calculados, adaptados al modo activo y sin nombres ni RUT.
 def resumen_para_ia(sit, pestana='inicio'):
-    """Lo que recibe la IA: solo totales ya calculados, adaptados al modo activo y sin nombres ni RUT."""
     d, e, modo = sit['d'], sit['estado'], sit['modo']
     p = d['proj']
     tag_of = {counterparty_key(t['description']): t['tag'] for t in d['txs'] if t.get('tag')}
 
+    # Resumen de un mes para la IA.
     def mes(ym):
         s = month_summary(d['txs'], ym)
         return {'mes': month_name(ym), 'ingresos_negocio': s['ingreso_negocio'], 'gastos_negocio': s['gasto_operacional'],
@@ -73,8 +73,8 @@ def resumen_para_ia(sit, pestana='inicio'):
     }
 
 
+# Diagnóstico del día que se muestra al abrir el asistente.
 def insight_del_dia(sit):
-    """Diagnóstico del día que se muestra al abrir el asistente."""
     d = sit['d']
     if not d:
         return None
@@ -100,8 +100,8 @@ def insight_del_dia(sit):
             'q': 'Simula qué pasa si gano $250.000 extra', 'btn': '⚡ Probar simulación'}
 
 
+# Preguntas sugeridas según el modo (negocio o personal) y la pestaña activa.
 def sugerencias(sit, pestana='inicio'):
-    """Preguntas sugeridas según el modo (negocio o personal) y la pestaña activa."""
     d = sit['d']
     if not d:
         return ['¿Cuánto saldo tengo?', '¿Cuánto puedo gastar por día?']
@@ -131,8 +131,8 @@ def sugerencias(sit, pestana='inicio'):
     ]
 
 
+# Monto en pesos que viene en el texto: "$250.000", "250 mil", "1,5 millones".
 def extraer_monto_clp(texto):
-    """Monto en pesos que viene en el texto: "$250.000", "250 mil", "1,5 millones"."""
     s = str(texto or '').strip()
     m = re.search(r'(\d+(?:[.,]\d+)?)\s*millon(?:es)?', s, I | A)
     if m:
@@ -144,14 +144,14 @@ def extraer_monto_clp(texto):
     return int(m.group(1)) if m else 0
 
 
+# La categoría más larga que aparece en la pregunta (sin contar "otros").
 def _categoria_mencionada(q, categorias):
-    """La categoría más larga que aparece en la pregunta (sin contar "otros")."""
     vistas = [c for c in dict.fromkeys(categorias) if c and c != 'otros' and strip(c) in q]
     return sorted(vistas, key=lambda c: -len(c))[0] if vistas else None
 
 
+# Si la pregunta pide un cambio (mínimo, presupuesto, meta o simulación), la acción que se puede aplicar.
 def detectar_propuesta_accion(pregunta, sit):
-    """Si la pregunta pide un cambio (mínimo, presupuesto, meta o simulación), la acción que se puede aplicar."""
     d = sit['d']
     if not d:
         return None
@@ -194,12 +194,13 @@ def detectar_propuesta_accion(pregunta, sit):
     return None
 
 
+# Indica si un nombre parece arriendo.
 def _es_arriendo(nombre):
     return re.search(r'ARRIENDO|RENTA', strip(nombre)) is not None
 
 
+# Respuesta sin IA (o si la IA falla). "r" es resumen_para_ia(sit).
 def respuesta_local(pregunta, r, sit):
-    """Respuesta sin IA (o si la IA falla). "r" es resumen_para_ia(sit)."""
     d, e = sit['d'], sit['estado']
     p, plan = d['proj'], daily_plan(d)
     q = strip(pregunta)
@@ -209,6 +210,7 @@ def respuesta_local(pregunta, r, sit):
     ym_obj = ym_pasado if pide_pasado else ym_hoy
     nombre_mes_obj = month_name(ym_obj)
 
+    # Gasto de una categoría en un mes.
     def gasto_en(categoria, ym):
         return sum(-t['amount'] for t in d['txs'] if not t['internal'] and t['amount'] < 0 and month_key(t['date']) == ym
                    and strip(t.get('tag') or '') == strip(categoria))

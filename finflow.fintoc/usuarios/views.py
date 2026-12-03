@@ -1,4 +1,4 @@
-"""Cuentas de usuario: crear cuenta, entrar, salir, confirmar el correo, recuperar la contraseña y borrar todo."""
+# Cuentas de usuario: crear cuenta, entrar, salir, confirmar el correo, recuperar la contraseña y borrar todo.
 
 from django.contrib import admin, messages
 from django.contrib.auth import authenticate, login, logout
@@ -20,6 +20,7 @@ from .models import Usuario
 BACKEND = 'django.contrib.auth.backends.ModelBackend'
 
 
+# Registro de una cuenta nueva.
 def registro(request):
     form = RegistroForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -38,6 +39,7 @@ def registro(request):
     return render(request, 'usuarios/registro.html', {'form': form, 'modo': modo_elegido(request)})
 
 
+# Inicio de sesión con límite de intentos.
 def entrar(request):
     form = EntrarForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -57,14 +59,15 @@ def entrar(request):
     return render(request, 'usuarios/entrar.html', {'form': form})
 
 
+# Cierra la sesión.
 @require_POST
 def salir(request):
     logout(request)
     return redirect('portada')
 
 
+# Responde siempre lo mismo, exista o no la cuenta, para que nadie pueda averiguar qué correos tienen cuenta.
 def olvide_clave(request):
-    """Responde siempre lo mismo, exista o no la cuenta, para que nadie pueda averiguar qué correos tienen cuenta."""
     form = OlvideForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         try:
@@ -80,9 +83,9 @@ def olvide_clave(request):
     return render(request, 'usuarios/olvide.html', {'form': form})
 
 
+# Guarda la contraseña nueva si el link es válido. Al cambiarla, Django cierra las otras sesiones y el link
+# deja de servir. La cuenta queda confirmada (el correo es suyo).
 def nueva_clave(request, uidb64, token):
-    """Guarda la contraseña nueva si el link es válido. Al cambiarla, Django cierra las otras sesiones y el link
-    deja de servir. La cuenta queda confirmada (el correo es suyo)."""
     try:
         u = Usuario.objects.filter(pk=int(force_str(urlsafe_base64_decode(uidb64))), is_active=True).first()
     except (ValueError, TypeError, OverflowError):
@@ -106,8 +109,8 @@ def nueva_clave(request, uidb64, token):
     return render(request, 'usuarios/nueva_clave.html', {'form': form, 'valido': valido})
 
 
+# El link del correo: si el código es válido, la cuenta queda confirmada.
 def confirmar_correo(request):
-    """El link del correo: si el código es válido, la cuenta queda confirmada."""
     datos = correos.leer_token(str(request.GET.get('t') or ''))
     u = Usuario.objects.filter(pk=datos[0], email=datos[1]).first() if datos else None
     if not u:
@@ -120,10 +123,10 @@ def confirmar_correo(request):
     return redirect('portada')
 
 
+# Vuelve a enviar el correo de confirmación (hasta 3 veces por hora).
 @require_POST
 @login_required
 def reenviar_correo(request):
-    """Vuelve a enviar el correo de confirmación (hasta 3 veces por hora)."""
     u = request.user
     if u.correo_confirmado:
         messages.info(request, 'Tu correo ya estaba confirmado.')
@@ -139,10 +142,10 @@ def reenviar_correo(request):
     return redirect('perfil')
 
 
+# Borra al usuario. Sus cuentas, movimientos, ajustes, boletas, etc. se van con él (CASCADE).
 @require_POST
 @login_required
 def borrar_usuario(request):
-    """Borra al usuario. Sus cuentas, movimientos, ajustes, boletas, etc. se van con él (CASCADE)."""
     u = request.user
     if es_demo(u):
         logout(request)
@@ -153,8 +156,8 @@ def borrar_usuario(request):
     return redirect('portada')
 
 
+# Login del panel de administración con el mismo límite: 5 intentos malos desde la misma dirección bloquean 15 minutos.
 def entrar_admin(request):
-    """Login del panel de administración con el mismo límite: 5 intentos malos desde la misma dirección bloquean 15 minutos."""
     llave = 'intentos-admin:' + limites.direccion(request)
     if request.method == 'POST' and limites.bloqueado(llave):
         return HttpResponse('Demasiados intentos. Espera unos minutos y vuelve a probar.', status=429, content_type='text/plain; charset=utf-8')

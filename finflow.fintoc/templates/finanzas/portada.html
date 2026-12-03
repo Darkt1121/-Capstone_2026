@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
 {% load finflow %}
 {% block cuerpo %}
+<!-- Barra superior de la portada -->
 <nav class="navbar navbar-expand glass-bar border-bottom sticky-top">
   <div class="container py-1">
+    <!-- Marca -->
     <span class="navbar-brand mb-0">{% include 'marca.html' %}</span>
+    <!-- Enlaces y botones de acceso -->
     <div class="navbar-nav ms-auto align-items-center gap-2 gap-md-3">
       <a class="nav-link small fw-medium d-none d-sm-block" href="#como">Cómo funciona</a>
       <a class="nav-link small fw-medium d-none d-sm-block" href="#privacidad">Privacidad</a>
@@ -13,14 +16,18 @@
   </div>
 </nav>
 
+<!-- Contenido principal -->
 <main>
+  <!-- Presentación con demo -->
   <div class="landing-hero-wrap border-bottom">
     <header class="container py-4 py-lg-5">
       <div class="row align-items-center g-4 g-lg-5 py-lg-3">
+        <!-- Textos de presentación -->
         <div class="col-lg-6">
           <div class="eyebrow-pill mb-3"><span class="pulse-dot" aria-hidden="true"></span><span>{% if modo == 'personal' %}Gestión de Finanzas Personales · Chile{% else %}Gestión Financiera para Independientes · Chile{% endif %}</span></div>
           <h1 class="hero-title mb-3">{% if modo == 'personal' %}Tu plata personal clara, día a día.{% else %}Tu negocio y tu plata, separados.{% endif %}</h1>
           <p class="hero-lead text-body-secondary mb-3">{% if modo == 'personal' %}Conecta tu banco en lectura segura o sube tu cartola. FinFlow calcula cuánto puedes gastar por día, controla tus presupuestos y te alerta antes de bajar de tu mínimo.{% else %}Conecta tu banco en lectura segura o sube tu cartola. FinFlow separa cobros de clientes y gastos personales, calcula tu reserva SII y proyecta tu caja a 4 semanas.{% endif %}</p>
+          <!-- Selector de perfil Negocio / Personal -->
           <div class="mb-4">
             <div class="small fw-semibold text-body-secondary mb-2">Elige tu perfil para comenzar:</div>
             <div class="row g-2" role="group" aria-label="Elegir enfoque Negocio o Personal">
@@ -28,30 +35,38 @@
               <div class="col-sm-6"><a class="landing-mode-pill pill-personal w-100 text-start text-decoration-none {% if modo == 'personal' %}active{% endif %}" href="?modo=personal" aria-pressed="{% if modo == 'personal' %}true{% else %}false{% endif %}"><span class="icon" aria-hidden="true">{% icono 'user' %}</span><span><strong class="d-block">Personal</strong><small class="text-body-secondary">Gastos del mes, metas y margen</small></span></a></div>
             </div>
           </div>
+          <!-- Botones comenzar e iniciar sesión -->
           <div class="d-grid gap-2 d-sm-flex mb-3">
             <a class="btn btn-primary btn-lg px-4" href="{% url 'perfil_de_uso' %}">Comenzar ahora →</a>
             <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'entrar' %}">Iniciar sesión</a>
           </div>
+          <!-- Botón probar con datos de ejemplo -->
           <form method="post" action="{% url 'ejemplo' %}" class="mb-4">{% csrf_token %}<input type="hidden" name="modo" value="{{ modo }}"><button class="btn btn-link px-0">Probar con datos de ejemplo →</button></form>
+          <!-- Ventajas destacadas -->
           <div class="d-flex flex-wrap gap-3 pt-1 small text-body-secondary">
             <span class="d-inline-flex align-items-center gap-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'lock' %}</span>Sin pedir tu clave bancaria</span>
             <span class="d-inline-flex align-items-center gap-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'shield' %}</span>Exportas o borras todo en 1 clic</span>
           </div>
         </div>
 
+        <!-- Ventana de ejemplo con la proyección -->
         <div class="col-lg-6">
           <div class="demo-window">
+            <!-- Barra de la ventana -->
             <div class="demo-topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div class="d-flex align-items-center gap-2"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="small text-body-secondary fw-medium ms-1">{% if modo == 'personal' %}Panel Personal · Proyección activa{% else %}Panel Negocio · Liquidez consolidada{% endif %}</span></div>
               <span class="badge {% if modo == 'personal' %}badge-personal{% else %}badge-negocio{% endif %}">{% if modo == 'personal' %}Perfil Personal{% else %}Perfil Negocio{% endif %}</span>
             </div>
             <div class="p-3 p-sm-4">
+              <!-- Saldo consolidado -->
               <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
                 <div><div class="small text-body-secondary">Saldo consolidado en {{ d.bals|length }} cuentas</div><div class="display-6 fw-bold num mb-0">{{ d.total|pesos }}</div></div>
                 <div class="d-flex flex-wrap gap-1">{% for b in d.bals %}<span class="badge badge-internal num fw-medium">{{ b.name }} · {{ b.balance|pesos }}</span>{% endfor %}</div>
               </div>
+              <!-- Gráfico de proyección -->
               <div class="chart-wrap landing-chart">{% include 'finanzas/partes/grafico_proyeccion.html' with g=grafico id='portada' %}</div>
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top small text-body-secondary">
+                <!-- Leyenda del gráfico -->
                 <div class="legend d-flex flex-wrap gap-3">
                   <span class="d-inline-flex align-items-center gap-1"><i style="background:var(--accent)"></i>Saldo probable</span>
                   <span class="d-inline-flex align-items-center gap-1"><i style="background:var(--accent);opacity:.35;height:8px"></i>Rango</span>
@@ -60,6 +75,7 @@
               </div>
               <p class="small text-body-secondary mt-2 mb-0">{{ frase }}</p>
             </div>
+            <!-- Alerta de la proyección -->
             {% if d.proj.alert %}<div class="card-footer small nota nota-warning rounded-0 border-0 border-top"><strong>Alerta temprana · Semana del {{ d.proj.alert.start|fecha_corta }}:</strong> podrías bajar de tu mínimo y llegar a <strong class="num">{{ d.proj.alert.amount|pesos }}</strong> ({{ d.proj.alert.daysCovered }} días de gastos personales).</div>{% endif %}
           </div>
         </div>
@@ -67,6 +83,7 @@
     </header>
   </div>
 
+  <!-- Sección cómo funciona -->
   <section class="bg-body-tertiary border-bottom py-section" id="como">
     <div class="container">
       <div class="row justify-content-between align-items-end mb-4 g-3"><div class="col-lg-7">
@@ -74,6 +91,7 @@
         <h2 class="h1 fw-bold mb-2">Cómo funciona</h2>
         <p class="text-body-secondary mb-0">Lo configuras en un par de minutos desde el computador y luego consultas tu margen diario desde el celular.</p>
       </div></div>
+      <!-- Tres pasos -->
       <div class="row g-4">
         <div class="col-md-4"><div class="card card-lift h-100"><div class="card-body p-4 d-flex flex-column gap-3">
           <div class="d-flex justify-content-between align-items-center"><span class="step-badge" aria-hidden="true">{% icono 'upload' %}</span><span class="step-num">Paso 01</span></div>
@@ -91,17 +109,20 @@
     </div>
   </section>
 
+  <!-- Sección claridad contable -->
   <section class="container py-section">
     <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-5">
         <div class="step-num mb-1">Claridad contable</div>
         <h2 class="h1 fw-bold mb-3">Cuánto ganaste de verdad</h2>
         <p class="text-body-secondary mb-3">Mover plata desde tu cuenta del negocio a tu CuentaRUT no es una venta nueva. FinFlow detecta los traspasos entre tus propias cuentas por tu nombre y los excluye automáticamente.</p>
+        <!-- Ejemplo de traspaso excluido -->
         <div class="subtile d-flex align-items-center justify-content-between gap-3 small">
           <div><span class="badge badge-internal mb-1">Entre tus cuentas</span><div class="text-body-secondary">Traspaso propio detectado → no infla tus ingresos</div></div>
           <span class="num fw-semibold text-decoration-line-through text-body-secondary text-nowrap">{{ d.month.internal|pesos }}</span>
         </div>
       </div>
+      <!-- Cierre del mes negocio y personal -->
       <div class="col-lg-7"><div class="card card-lift">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><span>Cierre mensual · {{ d.ym|mes }}</span><span class="small text-body-secondary fw-normal">Conciliación automática</span></div>
         <div class="card-body p-4">
@@ -125,6 +146,7 @@
     </div>
   </section>
 
+  <!-- Sección de privacidad -->
   <section class="container pb-5" id="privacidad">
     <div class="card p-4 p-lg-5">
       <div class="row align-items-center justify-content-between mb-4 g-2">
@@ -135,6 +157,7 @@
         </div>
         <div class="col-lg-auto"><a class="btn btn-outline-secondary btn-sm touch-btn" href="{% url 'politica' %}">Leer política completa</a></div>
       </div>
+      <!-- Tres garantías de privacidad -->
       <div class="row g-3">
         <div class="col-md-4"><div class="subtile h-100"><div class="d-flex align-items-center gap-2 fw-semibold mb-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'lock' %}</span>Cero claves bancarias</div><p class="small text-body-secondary mb-0">Nunca pedimos ni vemos tu clave del banco. Subes tu cartola o usas Fintoc en modo solo lectura.</p></div></div>
         <div class="col-md-4"><div class="subtile h-100"><div class="d-flex align-items-center gap-2 fw-semibold mb-2"><span class="icon text-primary-emphasis" aria-hidden="true">{% icono 'shield' %}</span>Consentimiento expreso</div><p class="small text-body-secondary mb-0">No vendemos tus datos ni mostramos publicidad. Si usas el asistente opcional, solo recibe totales anónimos sin RUT ni nombres.</p></div></div>
@@ -143,6 +166,7 @@
     </div>
   </section>
 
+  <!-- Llamado final a registrarse -->
   <section class="container pb-5">
     <div class="cta-banner card-lift p-4 p-md-5 text-center">
       <h2 class="h2 fw-bold mb-2">Toma el control de tus finanzas hoy mismo</h2>
@@ -155,6 +179,7 @@
   </section>
 </main>
 
+<!-- Pie de página -->
 <footer class="border-top py-4 bg-body-tertiary">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary">
     <div class="d-flex align-items-center gap-2">{% include 'marca.html' %}<span class="ms-1">· Gestión y proyección financiera en Chile</span></div>

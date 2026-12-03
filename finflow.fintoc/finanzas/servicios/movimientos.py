@@ -1,14 +1,16 @@
-"""Arma la lista de movimientos de todas las cuentas y une cartolas sin repetir."""
+# Arma la lista de movimientos de todas las cuentas y une cartolas sin repetir.
 
 from .clasificacion import category, classify, merchant, person_key
 from .traspasos import mark_duplicates, mark_internal
 from .util import strip
 
 
+# Orden por fecha y línea original.
 def _orden(t):
     return (t['date'], t['_line'])
 
 
+# Arma y clasifica los movimientos de todas las cuentas.
 def build_transactions(accounts, holder_name, user_rules, custom_rules):
     user_rules = user_rules or {}
     txs = []
@@ -39,8 +41,9 @@ def build_transactions(accounts, holder_name, user_rules, custom_rules):
     return txs
 
 
+# Une filas nuevas a una cuenta, sin duplicados (misma fecha, glosa, monto y orden en el día).
 def merge_rows(existing, incoming):
-    """Une filas nuevas a una cuenta, sin duplicados (misma fecha, glosa, monto y orden en el día)."""
+    # Clave para detectar movimientos repetidos.
     def base(r):
         return f"{r['date']}|{strip(r['description'])}|{r['amount']}"
 

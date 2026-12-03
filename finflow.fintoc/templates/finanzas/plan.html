@@ -2,12 +2,16 @@
 {% load finflow %}
 {% block titulo %}Plan · FinFlow{% endblock %}
 {% block contenido %}
+<!-- Encabezado -->
 <div class="border-bottom pb-3 mb-4"><h1 class="h2 fw-bold mb-1">Plan</h1><p class="small text-body-secondary mb-0">Define cuánto gastar cada mes y cuánto guardar para tus metas.</p></div>
 
+<!-- Presupuestos y metas -->
 <div class="row g-4 align-items-start">
+  <!-- Tarjeta de presupuestos -->
   <div class="col-lg-6"><div class="card">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Presupuestos de {{ ym|mes }}</span><span class="small text-body-secondary fw-normal">Aviso al 80 % y 100 %</span></div>
     {% include 'finanzas/partes/presupuestos.html' with lista=presupuestos quitar=True ids=ids_presupuesto %}
+    <!-- Formulario de presupuesto -->
     <details class="plan-drawer" {% if not presupuestos or form_presupuesto.errors %}open{% endif %}>
       <summary class="plan-drawer-btn"><span>+ Agregar o ajustar presupuesto</span><span class="drawer-chevron" aria-hidden="true">▾</span></summary>
       <div class="plan-drawer-body">
@@ -16,29 +20,36 @@
           <div class="col-sm-5"><label class="form-label small" for="pre-cat">Categoría</label><input class="form-control" id="pre-cat" name="categoria" list="cat-list" required maxlength="40" placeholder="Ej: supermercado" value="{{ form_presupuesto.categoria.value|default:'' }}"></div>
           <div class="col-sm-4"><label class="form-label small" for="pre-monto">Tope mensual</label><div class="input-group"><span class="input-group-text">$</span><input class="form-control num" id="pre-monto" name="monto" type="number" inputmode="numeric" min="1000" step="1000" placeholder="80000" required value="{{ form_presupuesto.monto.value|default:'' }}"></div></div>
           <div class="col-sm-3"><button class="btn btn-primary w-100" type="submit">Guardar</button></div>
+          <!-- Errores del formulario -->
           {% for campo in form_presupuesto %}{% for e in campo.errors %}<div class="col-12 text-danger small">{{ e }}</div>{% endfor %}{% endfor %}
         </form>
       </div>
     </details>
   </div></div>
 
+  <!-- Tarjeta de metas de ahorro -->
   <div class="col-lg-6"><div class="card">
     <div class="card-header d-flex justify-content-between align-items-center"><span>Metas de ahorro</span><span class="small text-body-secondary fw-normal">Según tu excedente real</span></div>
+    <!-- Lista de metas -->
     <ul class="list-group list-group-flush">{% for m in metas %}<li class="list-group-item">
       <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
         <div class="d-flex align-items-center gap-2 flex-wrap"><strong>{{ m.nombre }}</strong><span class="badge {{ m.etiqueta.0 }}">{{ m.etiqueta.1 }}</span></div>
+        <!-- Botón quitar meta -->
         <form method="post" action="{% url 'quitar_meta' m.id %}">{% csrf_token %}<button class="btn btn-ghost-danger flex-shrink-0" title="Quitar meta" aria-label="Quitar meta {{ m.nombre }}">×</button></form>
       </div>
       <div class="d-flex justify-content-between align-items-baseline gap-2 small mb-2">
         <span class="num"><strong class="text-body fs-6">{{ m.ahorrado|pesos }}</strong> <span class="text-body-secondary">de {{ m.monto|pesos }} ({{ m.g.pct }} %)</span></span>
         <span class="text-body-secondary num">Meta: {{ m.fecha|fecha_dmy }}</span>
       </div>
+      <!-- Barra de avance -->
       <div class="progress mb-2" style="height:8px" role="progressbar" aria-label="Avance de {{ m.nombre }}" aria-valuenow="{{ m.g.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{ m.barra }}" style="width:{{ m.g.pct }}%"></div></div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
         <span class="text-body-secondary">{% if m.g.left > 0 %}{% if m.g.months > 0 and m.en_plazo %}Faltan <strong class="num text-body">{{ m.g.left|pesos }}</strong> · necesitas <strong class="num text-body">{{ m.g.needed|pesos }}/mes</strong> ({{ m.g.months }} {% if m.g.months == 1 %}mes{% else %}meses{% endif %}){% else %}Plazo cumplido · faltan <strong class="num text-body">{{ m.g.left|pesos }}</strong>{% endif %}{% if m.sobra_poco %} · te sobran ~{{ m.sobra|pesos }}/mes{% endif %}{% else %}¡Meta completada!{% endif %}</span>
+        <!-- Botón aportar -->
         {% if m.aporte and m.g.left > 0 %}<form method="post" action="{% url 'aportar_meta' m.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary py-1 px-2 text-nowrap num">+ Sumar {{ m.aporte|pesos }}</button></form>{% endif %}
       </div>
     </li>{% empty %}<li class="list-group-item small text-body-secondary py-4 text-center">Aún no tienes metas activas.</li>{% endfor %}</ul>
+    <!-- Formulario de nueva meta -->
     <details class="plan-drawer" {% if not metas or form_meta.errors %}open{% endif %}>
       <summary class="plan-drawer-btn"><span>+ Nueva meta de ahorro</span><span class="drawer-chevron" aria-hidden="true">▾</span></summary>
       <div class="plan-drawer-body">
@@ -47,6 +58,7 @@
           <div class="col-12"><label class="form-label small" for="meta-nombre">¿Para qué ahorras?</label><input class="form-control" id="meta-nombre" name="nombre" required maxlength="60" placeholder="Ej: Fondo de emergencia" value="{{ form_meta.nombre.value|default:'' }}"></div>
           <div class="col-sm-6"><label class="form-label small" for="meta-monto">Monto objetivo</label><div class="input-group"><span class="input-group-text">$</span><input class="form-control num" id="meta-monto" name="monto" type="number" inputmode="numeric" min="1000" step="1000" placeholder="1500000" required value="{{ form_meta.monto.value|default:'' }}"></div></div>
           <div class="col-sm-6"><label class="form-label small" for="meta-fecha">Para cuándo</label><input class="form-control" id="meta-fecha" name="fecha" type="date" required min="{{ fecha_min }}" value="{{ form_meta.fecha.value|default:'' }}"></div>
+          <!-- Opciones iniciales de la meta -->
           <div class="col-12 mt-2"><details>
             <summary class="small opt-toggle">+ Opciones iniciales (cuánto llevas o aporte fijo)</summary>
             <div class="row g-2 mt-1">
@@ -54,6 +66,7 @@
               <div class="col-sm-6"><label class="form-label small" for="meta-aporte">Aporte mensual fijo</label><div class="input-group"><span class="input-group-text">$</span><input class="form-control num" id="meta-aporte" name="aporte" type="number" inputmode="numeric" min="0" step="1000" placeholder="Opcional"></div></div>
             </div>
           </details></div>
+          <!-- Errores y botón crear -->
           {% for campo in form_meta %}{% for e in campo.errors %}<div class="col-12 text-danger small">{{ e }}</div>{% endfor %}{% endfor %}
           <div class="col-12 mt-3"><button class="btn btn-primary w-100" type="submit">Crear meta</button></div>
         </form>
@@ -62,15 +75,18 @@
   </div></div>
 </div>
 
+<!-- Reglas automáticas de clasificación -->
 <details class="card rules-accordion mt-4" {% if form_regla.errors %}open{% endif %}>
   <summary class="card-header d-flex justify-content-between align-items-center gap-3">
     <div><span>Reglas automáticas de clasificación</span><span class="small text-body-secondary fw-normal ms-2 d-none d-sm-inline">· {% if reglas %}{{ reglas|length }} {% if reglas|length == 1 %}regla activa{% else %}reglas activas{% endif %} ({{ usan_regla }} movs.){% else %}Se crean solas cuando corriges un movimiento{% endif %}</span></div>
     <span class="d-inline-flex align-items-center gap-2">{% if reglas %}<span class="badge badge-internal num">{{ reglas|length }}</span>{% endif %}<span class="drawer-chevron" aria-hidden="true">▾</span></span>
   </summary>
+  <!-- Lista de reglas -->
   {% if reglas %}<ul class="list-group list-group-flush">{% for r in reglas %}<li class="list-group-item d-flex justify-content-between align-items-center gap-2">
     <div class="small rule-flow"><span class="text-body-secondary">Si dice</span><span class="rule-token">{{ r.texto }}</span><span class="text-body-secondary">→</span><strong>{{ r.categoria|cap }}</strong><span class="badge {% if r.ambito == 'negocio' %}badge-negocio{% else %}badge-personal{% endif %}">{% if r.ambito == 'negocio' %}Negocio{% else %}Personal{% endif %}</span></div>
     <form method="post" action="{% url 'quitar_regla' r.id %}">{% csrf_token %}<button class="btn btn-ghost-danger flex-shrink-0" title="Quitar regla" aria-label="Quitar regla {{ r.texto }}">×</button></form>
   </li>{% endfor %}</ul>{% endif %}
+  <!-- Formulario de nueva regla -->
   <div class="plan-drawer-body {% if reglas %}border-top{% endif %}">
     <form method="post" action="{% url 'guardar_regla' %}" class="row g-2 align-items-end">
       {% csrf_token %}
@@ -82,5 +98,6 @@
     </form>
   </div>
 </details>
+<!-- Sugerencias de categorías -->
 <datalist id="cat-list">{% for c in categorias %}<option value="{{ c }}">{% endfor %}</datalist>
 {% endblock %}
